@@ -1,0 +1,83 @@
+(() => {
+  const { CHARACTERS, BY_ID, RANKS, RANK_COLORS, STAT_KEYS, STAT_NAMES } = PFChars;
+  const { RECIPES, findResult, recipesFor, usedIn } = PFRecipes;
+  const $ = (s, el = document) => el.querySelector(s);
+  let rankFilter = 'ALL';
+  const merge = { a: null, b: null };
+
+  function makeCanvas(id, size, mood) {
+    const cv = document.createElement('canvas'); cv.width = size; cv.height = size;
+    FarmRenderer.renderToCanvas(cv, id, mood || 'normal', 0.3); return cv;
+  }
+  function tile(c, onClick) {
+    const d = document.createElement('div'); d.className = 'tile';
+    d.innerHTML = `<span class="badge" style="background:${RANK_COLORS[c.rank]}">${c.rank}</span>`;
+    d.appendChild(makeCanvas(c.id, 140)); 
+    const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = c.name; d.appendChild(nm);
+    d.onclick = () => onClick(c); return d;
+  }
+  const tag = (id) => { const c = BY_ID[id]; return `<span class="tag" style="background:${RANK_COLORS[c.rank]}">${c.rank}</span> ${c.name}`; };
+  const recipeHtml = (r) => `<div class="recipe">${tag(r.a)} ＋ ${tag(r.b)} ＝ ${tag(r.result)}</div>`;
+
+  function showDetail(c) {
+    const max = 999;
+    const stats = STAT_KEYS.map((k) => `<div class="stat"><span>${STAT_NAMES[k]}</span><div class="bar"><i style="width:${Math.min(100, c.base[k] / max * 100 * 1.6)}%"></i></div><b>${c.base[k]}</b></div>`).join('');
+    const mk = recipesFor(c.id).map(recipeHtml).join('') || '<div class="recipe">ぼくじょうで えらべる！（Gランク）</div>';
+    const used = usedIn(c.id).map(recipeHtml).join('') || '<div class="recipe">これいじょうのがっぺいはなし（さいごのゴール！）</div>';
+    $('#modalCard').innerHTML = `<div class="top"></div><h2 style="text-align:center">${c.name}</h2>
+      <p style="text-align:center;margin:0"><span class="tag" style="background:${RANK_COLORS[c.rank]};color:#fff;border-radius:6px;padding:0 8px;font-weight:900">${c.rank}ランク</span> ${c.profileName}</p>
+      <p>${c.desc}</p>${stats}
+      <div class="stat"><span>じゅみょう</span><b style="width:auto">${c.lifespan}しゅう</b></div>
+      <div class="stat"><span>ガッツ回復</span><b style="width:auto">${{ fast: 'はやい', normal: 'ふつう', slow: 'おそい' }[c.gutsRate]}</b></div>
+      <h3>つくりかた</h3>${mk}<h3>つかいみち</h3>${used}<button class="close">とじる</button>`;
+    $('#modalCard .top').appendChild(makeCanvas(c.id, 180));
+    $('#modal').hidden = false; $('#modalCard .close').onclick = () => { $('#modal').hidden = true; };
+  }
+
+  function renderDex() {
+    const tabs = $('#rankTabs'); tabs.innerHTML = '';
+    ['ALL', ...RANKS].forEach((r) => {
+      const b = document.createElement('button'); b.textContent = r === 'ALL' ? 'ぜんぶ' : r; if (r === rankFilter) b.className = 'on';
+      b.onclick = () => { rankFilter = r; renderDex(); }; tabs.appendChild(b);
+    });
+    const g = $('#dexGrid'); g.innerHTML = '';
+    CHARACTERS.filter((c) => rankFilter === 'ALL' || c.rank === rankFilter).forEach((c) => g.appendChild(tile(c, showDetail)));
+  }
+
+  function setSlot(id, cid) {
+    const el = $('#' + id); const c = cid ? BY_ID[cid] : null;
+    el.querySelector('canvas').getContext('2d').clearRect(0, 0, 140, 140);
+    if (c) FarmRenderer.renderToCanvas(el.querySelector('canvas'), c.id, 'normal', 0.3);
+    el.querySelector('.nm').textContent = c ? c.name : (id === 'slotR' ? '？' : 'えらんでね');
+  }
+  function updateMerge() {
+    setSlot('slotA', merge.a); setSlot('slotB', merge.b);
+    let res = null;
+    if (merge.a && merge.b) res = findResult(merge.a, merge.b);
+    setSlot('slotR', res);
+    if (merge.a && merge.b && !res) $('#slotR .nm').textContent = 'レシピなし…';
+    if (res) { FarmRenderer.renderToCanvas($('#slotR canvas'), res, 'happy', 0.3); $('#slotR .nm').textContent = BY_ID[res].name + '！'; }
+  }
+  function renderMergePick() {
+    const g = $('#mergePick'); g.innerHTML = '';
+    CHARACTERS.forEach((c) => g.appendChild(tile(c, () => {
+      if (!merge.a || (merge.a && merge.b)) { merge.a = c.id; merge.b = null; } else { merge.b = c.id; }
+      updateMerge();
+    })));
+  }
+
+  function go(name) {
+    document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('show', s.id === 'screen-' + name));
+    document.querySelectorAll('#nav button').forEach((b) => b.classList.toggle('on', b.dataset.screen === name));
+  }
+  document.querySelectorAll('#nav button').forEach((b) => { b.onclick = () => go(b.dataset.screen); });
+  document.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => go(b.dataset.go); });
+  $('#modal').onclick = (e) => { if (e.target.id === 'modal') $('#modal').hidden = true; };
+
+  // タイトルのヒーローボールはゆらゆら動く
+  const hero = $('#heroCanvas');
+  (function loop(t) { FarmRenderer.renderToCanvas(hero, 'poland', 'normal', t / 1000); requestAnimationFrame(loop); })(0);
+
+  renderDex(); renderMergePick(); updateMerge(); go(location.hash.slice(1) || 'title');
+  window.__pf = { go, showDetail }; // デバッグ用
+})();

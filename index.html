@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>ポーランドボールファーム</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <h1>🐣 ポーランドボールファーム</h1>
+  <nav id="nav">
+    <button data-screen="title">タイトル</button>
+    <button data-screen="dex" class="on">ずかん</button>
+    <button data-screen="merge">がっぺい</button>
+  </nav>
+</header>
+
+<main>
+  <section id="screen-title" class="screen">
+    <div class="hero"><canvas id="heroCanvas" width="260" height="260"></canvas></div>
+    <p class="lead">そだてて、がっぺいして、さいきょうの国をつくろう！</p>
+    <div class="menu">
+      <button class="big" disabled>ぼくじょうへ <small>(じゅんびちゅう)</small></button>
+      <button class="big" data-go="dex">ずかん・レシピをみる</button>
+      <button class="big" data-go="merge">がっぺいシミュレーター</button>
+      <button class="big" disabled>つうしんたいせん <small>(じゅんびちゅう)</small></button>
+    </div>
+  </section>
+
+  <section id="screen-dex" class="screen">
+    <div id="rankTabs" class="tabs"></div>
+    <div id="dexGrid" class="grid"></div>
+  </section>
+
+  <section id="screen-merge" class="screen">
+    <p class="lead">2たいをえらぶと、なにができるかわかるよ！（レシピはぜんぶこうかい）</p>
+    <div class="mergeRow">
+      <div class="slot" id="slotA"><canvas width="140" height="140"></canvas><div class="nm">えらんでね</div></div>
+      <div class="plus">＋</div>
+      <div class="slot" id="slotB"><canvas width="140" height="140"></canvas><div class="nm">えらんでね</div></div>
+      <div class="plus">＝</div>
+      <div class="slot result" id="slotR"><canvas width="140" height="140"></canvas><div class="nm">？</div></div>
+    </div>
+    <div id="mergePick" class="grid small"></div>
+  </section>
+</main>
+
+<div id="modal" class="modal" hidden><div class="card" id="modalCard"></div></div>
+
+<script src="js/data/characters.js"></script>
+<script src="js/data/recipes.js"></script>
+<script src="js/data/skills.js"></script>
+<script src="js/polandballRenderer.js"></script>
+<script src="js/farmRenderer.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

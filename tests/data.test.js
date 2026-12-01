@@ -1,0 +1,44 @@
+// データ整合性テスト: node tests/data.test.js
+const assert = require('assert');
+const { CHARACTERS, BY_ID, RANKS, STAT_KEYS } = require('../js/data/characters.js');
+const { RECIPES, findResult } = require('../js/data/recipes.js');
+const { SKILLS } = require('../js/data/skills.js');
+
+// 48体 / ID重複なし / ランク内訳
+assert.strictEqual(CHARACTERS.length, 48, '全48体');
+assert.strictEqual(new Set(CHARACTERS.map((c) => c.id)).size, 48, 'ID重複なし');
+const counts = { G: 12, F: 9, E: 8, D: 6, C: 5, B: 3, A: 3, S: 2 };
+RANKS.forEach((r) => assert.strictEqual(CHARACTERS.filter((c) => c.rank === r).length, counts[r], `${r}ランク数`));
+CHARACTERS.forEach((c) => STAT_KEYS.forEach((k) => assert.ok(c.base[k] > 0 && c.base[k] <= 999, `${c.id}.${k}`)));
+
+// レシピ: 36件 / 参照存在 / 結果ランクが素材より上 / 結果の重複なし / ペア重複なし
+assert.strictEqual(RECIPES.length, 36, 'G以外の36体ぶんのレシピ');
+const results = new Set();
+const pairs = new Set();
+RECIPES.forEach((r) => {
+  [r.a, r.b, r.result].forEach((id) => assert.ok(BY_ID[id], `未定義ID: ${id}`));
+  assert.ok(BY_ID[r.result].rankIndex > BY_ID[r.a].rankIndex, `${r.result} > ${r.a}`);
+  assert.ok(BY_ID[r.result].rankIndex > BY_ID[r.b].rankIndex, `${r.result} > ${r.b}`);
+  assert.ok(!results.has(r.result), `結果重複: ${r.result}`);
+  results.add(r.result);
+  const p = [r.a, r.b].sort().join('+');
+  assert.ok(!pairs.has(p), `ペア重複: ${p}`);
+  pairs.add(p);
+  assert.strictEqual(findResult(r.b, r.a), r.result, '順不同');
+});
+// G以外は全員いずれかのレシピで作れる
+CHARACTERS.filter((c) => c.rank !== 'G').forEach((c) => assert.ok(results.has(c.id), `${c.id}のレシピなし`));
+
+// Gランク12体から全キャラへ到達可能 (到達可能性の閉包)
+const have = new Set(CHARACTERS.filter((c) => c.rank === 'G').map((c) => c.id));
+let changed = true;
+while (changed) {
+  changed = false;
+  RECIPES.forEach((r) => { if (have.has(r.a) && have.has(r.b) && !have.has(r.result)) { have.add(r.result); changed = true; } });
+}
+assert.strictEqual(have.size, 48, `到達不可: ${CHARACTERS.filter((c) => !have.has(c.id)).map((c) => c.id)}`);
+
+// 技
+assert.strictEqual(new Set(SKILLS.map((s) => s.id)).size, SKILLS.length);
+SKILLS.forEach((s) => assert.ok(['pow', 'int'].includes(s.type) && ['near', 'mid', 'far'].includes(s.range)));
+console.log('OK: 48体 / 36レシピ / 全キャラ到達可能 / 技', SKILLS.length);

@@ -1,0 +1,114 @@
+// ポーランドボールファーム: 全48体のキャラクター定義 (G〜Sランク)
+(function (root) {
+  const RANKS = ['G', 'F', 'E', 'D', 'C', 'B', 'A', 'S'];
+  const RANK_COLORS = { G: '#9aa3b2', F: '#4cc86b', E: '#3aa0ff', D: '#a05cff', C: '#ff9f2e', B: '#ff4d4d', A: '#ffc928', S: '#ff4fd8' };
+  const STAT_KEYS = ['lif', 'pow', 'int', 'ski', 'spd', 'def'];
+  const STAT_NAMES = { lif: 'ライフ', pow: 'ちから', int: 'かしこさ', ski: 'めいちゅう', spd: 'かいひ', def: 'じょうぶさ' };
+
+  // ランクごとの初期ステータス基準値 / 寿命(週) / 成長適性
+  const RANK_BASE = { G: 30, F: 45, E: 65, D: 85, C: 110, B: 140, A: 175, S: 220 };
+  const RANK_LIFESPAN = { G: 120, F: 124, E: 130, D: 136, C: 142, B: 148, A: 154, S: 160 };
+  const RANK_GROWTH = { G: 'E', F: 'D', E: 'C', D: 'C', C: 'B', B: 'B', A: 'A', S: 'A' };
+
+  // タイプ別ステータス倍率 [lif, pow, int, ski, spd, def]
+  const PROFILES = {
+    bal: [1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
+    pow: [1.1, 1.4, 0.7, 0.9, 0.9, 1.2],
+    int: [0.9, 0.7, 1.4, 1.1, 1.0, 0.9],
+    spd: [0.9, 0.9, 1.0, 1.1, 1.4, 0.8],
+    def: [1.2, 1.0, 0.8, 0.8, 0.7, 1.5],
+    ski: [0.9, 1.0, 1.1, 1.4, 1.1, 0.8],
+    life: [1.5, 1.1, 0.8, 0.9, 0.8, 1.1],
+    ai: [0.9, 0.8, 1.3, 1.2, 1.2, 0.8],
+  };
+  const PROFILE_NAMES = { bal: 'バランス型', pow: 'ちから型', int: 'かしこさ型', spd: 'かいひ型', def: 'じょうぶ型', ski: 'めいちゅう型', life: 'ライフ型', ai: 'かしこ・回避型' };
+
+  // [id, 名前, ランク, タイプ, 国旗仕様, ひとこと]
+  // 国旗仕様: t=h|v|cross|x|union|disc|diamond|plain, c=色配列, w=重み, em=中央絵文字, tx=中央文字, acc=頭の飾り絵文字, ring=星の輪, canton=左上の青
+  const RAW = [
+    // ---- G ----
+    ['poland', 'ポーランド', 'G', 'bal', { t: 'h', c: ['#ffffff', '#dc143c'] }, 'ぜんぶのはじまり。バランスのよい主役ボール。'],
+    ['lithuania', 'リトアニア', 'G', 'ski', { t: 'h', c: ['#fdb913', '#006a44', '#c1272d'] }, 'ポーランドのなかよし。ねらいがせいかく。'],
+    ['prussia', 'プロイセン', 'G', 'pow', { t: 'h', c: ['#111111', '#ffffff'], acc: '🪖' }, 'つよくてがんじょうな軍人ボール。'],
+    ['austria', 'オーストリア', 'G', 'ai', { t: 'h', c: ['#ed2939', '#ffffff', '#ed2939'], acc: '🎻' }, 'おんがくがとくい。ひらりとかわす。'],
+    ['england', 'イングランド', 'G', 'ski', { t: 'cross', c: ['#ffffff', '#ce1124'], acc: '🎩' }, 'しんしボール。じっくりねらう。'],
+    ['scotland', 'スコットランド', 'G', 'life', { t: 'x', c: ['#0065bd', '#ffffff'] }, 'タフでげんき。ライフがおおい。'],
+    ['france', 'フランス', 'G', 'int', { t: 'v', c: ['#0055a4', '#ffffff', '#ef4135'], acc: '🥖' }, 'おしゃれでかしこい。'],
+    ['spain', 'スペイン', 'G', 'spd', { t: 'h', c: ['#aa151b', '#f1bf00', '#aa151b'], w: [1, 2, 1] }, 'ひらひらかわすのがうまい。'],
+    ['italy', 'イタリア', 'G', 'ai', { t: 'v', c: ['#009246', '#ffffff', '#ce2b37'], acc: '🍕' }, 'ピザがすき。すばやくてかしこい。'],
+    ['japan', '日本', 'G', 'ai', { t: 'disc', c: ['#ffffff', '#bc002d'], acc: '🌸' }, 'ぎじゅつりょくの高いボール。'],
+    ['muscovy', 'モスクワ大公国', 'G', 'def', { t: 'h', c: ['#8b1a1a', '#d4af37'] }, 'さむさにつよい。とてもがんじょう。'],
+    ['usa13', '13植民地', 'G', 'pow', { t: 'h', c: ['#b22234', '#ffffff', '#b22234', '#ffffff', '#b22234', '#ffffff', '#b22234'], canton: '#3c3b6e' }, 'これからぐんぐんそだつ！'],
+    // ---- F ----
+    ['plc', 'ポーランド・リトアニア共和国', 'F', 'bal', { t: 'v', c: ['#ffffff', '#dc143c', '#fdb913'], em: '🦅' }, '二つのくにが一つになった！'],
+    ['germany', 'ドイツ', 'F', 'def', { t: 'h', c: ['#111111', '#dd0000', '#ffce00'] }, 'まじめでがんじょう。'],
+    ['uk', 'イギリス', 'F', 'bal', { t: 'union', c: ['#012169', '#ffffff', '#c8102e'] }, 'いくつものくにの連合ボール。'],
+    ['iberia', 'イベリア連合', 'F', 'spd', { t: 'h', c: ['#aa151b', '#f1bf00', '#006600'], em: '⛵' }, 'うみをこえるぼうけんしゃ。'],
+    ['russia', 'ロシア', 'F', 'life', { t: 'h', c: ['#ffffff', '#0039a6', '#d52b1e'] }, 'おおきくてタフ！'],
+    ['usa', 'アメリカ', 'F', 'pow', { t: 'h', c: ['#b22234', '#ffffff', '#b22234', '#ffffff', '#b22234', '#ffffff', '#b22234'], canton: '#3c3b6e', acc: '🍔' }, 'パワフルなひーろー。'],
+    ['korea', '韓国', 'F', 'spd', { t: 'disc', c: ['#ffffff', '#cd2e3a'], em: '☯️' }, 'ダンスがとくい。すばしっこい。'],
+    ['china', '中国', 'F', 'life', { t: 'plain', c: ['#de2910'], em: '⭐', acc: '🐼' }, 'とっても大きなボール。'],
+    ['rome_city', 'ローマ共和国', 'F', 'bal', { t: 'plain', c: ['#8b0000'], tx: 'SPQR', acc: '🏛️' }, 'ローマ帝国のご先祖さま。'],
+    // ---- E ----
+    ['german_empire', 'ドイツ帝国', 'E', 'pow', { t: 'h', c: ['#111111', '#ffffff', '#dd0000'], acc: '🪖' }, 'つよいパワーのほこり高き帝国。'],
+    ['austria_hungary', 'オーストリア＝ハンガリー帝国', 'E', 'int', { t: 'h', c: ['#ed2939', '#ffffff', '#477050'], acc: '👑' }, 'ふたつの国のちえをあわせもつ。'],
+    ['napoleon', 'フランス第一帝政', 'E', 'ski', { t: 'v', c: ['#0055a4', '#ffffff', '#ef4135'], acc: '🎩' }, 'ナポレオンが大かつやく！'],
+    ['spanish_empire', 'スペイン帝国', 'E', 'spd', { t: 'cross', c: ['#ffffff', '#c8102e'], acc: '👑' }, '太陽のしずまない帝国。'],
+    ['shogunate', '大日本帝国', 'E', 'ai', { t: 'disc', c: ['#ffffff', '#bc002d'], acc: '⚔️' }, 'サムライのこころをもつ。'],
+    ['canada', 'カナダ', 'E', 'life', { t: 'v', c: ['#ff0000', '#ffffff', '#ff0000'], w: [1, 2, 1], em: '🍁' }, 'やさしくてライフがおおい。'],
+    ['brazil', 'ブラジル', 'E', 'spd', { t: 'diamond', c: ['#009c3b', '#ffdf00', '#002776'], acc: '⚽' }, 'サッカーがじょうず！'],
+    ['switzerland', 'スイス', 'E', 'def', { t: 'cross', c: ['#da291c', '#ffffff'], acc: '🧀' }, 'まもりはてっぺき！'],
+    // ---- D ----
+    ['british_empire', '大英帝国', 'D', 'int', { t: 'union', c: ['#012169', '#ffffff', '#c8102e'], acc: '👑' }, 'せかいじゅうに仲間がいる。'],
+    ['ussr', 'ソビエト連邦', 'D', 'pow', { t: 'plain', c: ['#cc0000'], em: '☭', acc: '🪖' }, 'ものすごいパワー！'],
+    ['hre', '神聖ローマ帝国', 'D', 'bal', { t: 'h', c: ['#111111', '#fcd116'], em: '🦅', acc: '👑' }, 'ふるくてえらい帝国。'],
+    ['roman_empire', 'ローマ帝国', 'D', 'pow', { t: 'plain', c: ['#7b1113'], em: '🦅', acc: '🏛️' }, 'すべての道はローマにつづく。'],
+    ['mongol', 'モンゴル帝国', 'D', 'spd', { t: 'v', c: ['#c4272f', '#015197', '#c4272f'], em: '🐎' }, 'ユーラシアをかけぬける！'],
+    ['ming', '大中華帝国', 'D', 'life', { t: 'plain', c: ['#de2910'], em: '🐉', acc: '👑' }, 'りゅうのちからをもつ。'],
+    // ---- C ----
+    ['eu', 'EU（欧州連合）', 'C', 'bal', { t: 'plain', c: ['#003399'], ring: 12 }, 'みんなで手をつなぐボール。'],
+    ['nato', 'NATOボール', 'C', 'def', { t: 'plain', c: ['#003c7e'], em: '🧭', acc: '🛡️' }, 'みんなでまもる！'],
+    ['brics', 'BRICS連合', 'C', 'life', { t: 'h', c: ['#009739', '#fedd00', '#da291c', '#002776', '#ffffff'] }, 'あたらしい力のなかま。'],
+    ['asean', 'アジア連合', 'C', 'ai', { t: 'disc', c: ['#1e3a8a', '#ef4444'], em: '🌾' }, 'アジアのなかまがむすばれた。'],
+    ['byzantine', '東ローマ帝国', 'C', 'int', { t: 'cross', c: ['#5b2a86', '#f2c200'], acc: '👑' }, '千年のちえをもつ。'],
+    // ---- B ----
+    ['eurasia', 'ユーラシア帝国', 'B', 'pow', { t: 'h', c: ['#cc0000', '#ffffff', '#0039a6'], em: '🌏', acc: '👑' }, '大陸ぜんぶをささえる巨大ボール。'],
+    ['pan_europe', '大ヨーロッパ連邦', 'B', 'int', { t: 'plain', c: ['#003399'], ring: 12, acc: '👑' }, 'ヨーロッパがひとつに。'],
+    ['pacific', '環太平洋連合', 'B', 'spd', { t: 'plain', c: ['#0b5394'], em: '🌊', acc: '🏄' }, '太平洋をおさえる海のボール。'],
+    // ---- A ----
+    ['un', '国連（UNボール）', 'A', 'bal', { t: 'plain', c: ['#4b92db'], em: '🌐', acc: '🕊️' }, 'せかいをへいわにみちびく。'],
+    ['world_empire', 'パンゲア帝国', 'A', 'life', { t: 'plain', c: ['#1a237e'], em: '🌍', acc: '👑' }, 'ひとつだった大陸のちから！'],
+    ['nasa_poland', '宇宙開発ポーランド', 'A', 'ai', { t: 'h', c: ['#ffffff', '#dc143c'], em: '🚀', acc: '🧑‍🚀' }, 'ポーランドが宇宙へとびだした！'],
+    // ---- S ----
+    ['earthball', '地球ボール', 'S', 'life', { t: 'plain', c: ['#1e6fd9'], em: '🌍', acc: '✨' }, 'ちきゅうそのもの。さいきょうクラスのたいりょく！'],
+    ['space_poland', '宇宙ポーランド', 'S', 'ai', { t: 'h', c: ['#ffffff', '#dc143c'], em: '⭐', acc: '🚀' }, 'Poland can into space!! さいごのゴール！'],
+  ];
+
+  function calcBaseStats(rank, profile) {
+    const base = RANK_BASE[rank];
+    const mult = PROFILES[profile];
+    const out = {};
+    STAT_KEYS.forEach((k, i) => { out[k] = Math.round(base * mult[i]); });
+    // ライフだけは大きめに
+    out.lif = Math.min(999, Math.round(out.lif * 2 + 50));
+    return out;
+  }
+
+  const CHARACTERS = RAW.map(([id, name, rank, profile, flag, desc]) => ({
+    id, name, rank, profile, flag, desc,
+    profileName: PROFILE_NAMES[profile],
+    rankIndex: RANKS.indexOf(rank),
+    base: calcBaseStats(rank, profile),
+    growth: RANK_GROWTH[rank],
+    lifespan: RANK_LIFESPAN[rank],
+    gutsRate: { pow: 'fast', spd: 'fast', ai: 'fast', ski: 'normal', bal: 'normal', int: 'normal', life: 'slow', def: 'slow' }[profile],
+    selectable: rank === 'G', // Gランクは最初から自由に選べる
+  }));
+
+  const BY_ID = {};
+  CHARACTERS.forEach((c) => { BY_ID[c.id] = c; });
+
+  const api = { RANKS, RANK_COLORS, STAT_KEYS, STAT_NAMES, PROFILES, PROFILE_NAMES, CHARACTERS, BY_ID, RANK_BASE, RANK_LIFESPAN };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.PFChars = api;
+})(typeof window !== 'undefined' ? window : globalThis);
