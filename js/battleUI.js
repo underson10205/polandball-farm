@@ -36,13 +36,14 @@ window.PFBattleUI = (() => {
   function buildCommands(force) {
     const b = st.b; if (!force && st.lastDist === b.dist) return; st.lastDist = b.dist;
     const other = st.me === 'a' ? 'b' : 'a';
-    const curRange = B.RANGE[b.dist];
-    const sk = b[st.me].skills.filter((s) => s.range === curRange);
+    const out = b.dist >= 4;
+    const curRange = out ? null : B.RANGE[b.dist];
+    const sk = out ? [] : b[st.me].skills.filter((s) => s.range === curRange);
     $('#skillBtns').innerHTML = sk.length ? sk.map((s, i) => `<button class="sk ${s.type}" data-sk="${s.id}">[${i + 1}] ${s.name}<small>${s.type === 'pow' ? '力' : '賢'}・ガッツ${s.guts}・<span class="hit">命中--%</span></small></button>`).join('')
-      : '<em>この距離で出せる技がない！ うごこう</em>';
-    const osk = b[other].skills.filter((s) => s.range === curRange);
+      : (out ? '<em>範囲外！ おたがい技がとどかない（ちかづこう！）</em>' : '<em>この距離で出せる技がない！ うごこう</em>');
+    const osk = out ? [] : b[other].skills.filter((s) => s.range === curRange);
     $('#oppSkills').innerHTML = osk.length ? osk.map((s) => `<div class="osk ${s.type}" data-osk="${s.id}"><b>${s.name}</b><small>ガッツ${s.guts}・<span class="hit">命中--%</span></small></div>`).join('')
-      : '<em style="font-size:11px;color:#777">この距離の技なし</em>';
+      : `<em style="font-size:11px;color:#777">${out ? '範囲外（技とどかない）' : 'この距離の技なし'}</em>`;
   }
   function updateButtons() {
     const b = st.b, f = b[st.me], e = b[st.me === 'a' ? 'b' : 'a'];
@@ -55,7 +56,7 @@ window.PFBattleUI = (() => {
       const hitEl = el.querySelector('.hit');
       if (hitEl) hitEl.textContent = `命中${B.calcHitChance(f, e, s)}%`;
     });
-    document.querySelectorAll('#moveBtns button').forEach((el) => { el.disabled = !can || (el.dataset.push ? b.dist !== 0 : false); });
+    document.querySelectorAll('#moveBtns button').forEach((el) => { el.disabled = !can || (el.dataset.push ? b.dist !== 0 : !B.canMove(b, st.me, +el.dataset.dir)); });
     document.querySelectorAll('#oppSkills [data-osk]').forEach((el) => {
       const s = e.skills.find((x) => x.id === el.dataset.osk);
       if (!s) return;
@@ -268,9 +269,18 @@ window.PFBattleUI = (() => {
     const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#9fdcff'); g.addColorStop(0.65, '#e8f8ff'); g.addColorStop(0.65, '#8fd16a'); g.addColorStop(1, '#5fae48');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     ctx.save(); if (st.shake > 0) ctx.translate((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 6);
-    const gap = 104 + (b.posDist != null ? b.posDist : b.dist) * 116, cx = W / 2, y = H * 0.68, r = 52;
+    const cx = W / 2, y = H * 0.68, r = 50;
     const other = st.me === 'a' ? 'b' : 'a';
-    const pos = { [st.me]: cx - gap / 2, [other]: cx + gap / 2 };
+    const pad = 74, span = W - pad * 2;
+    // コロシアムの左右の壁（石柱＋柵）
+    ctx.fillStyle = '#d7ccc8'; ctx.strokeStyle = '#5d4037'; ctx.lineWidth = 3;
+    ctx.fillRect(0, 70, 26, H - 70); ctx.strokeRect(0, 70, 26, H - 70);
+    ctx.fillRect(W - 26, 70, 26, H - 70); ctx.strokeRect(W - 26, 70, 26, H - 70);
+    ctx.fillStyle = '#bcaaa4';
+    ctx.fillRect(0, 62, 32, 12); ctx.strokeRect(0, 62, 32, 12);
+    ctx.fillRect(W - 32, 62, 32, 12); ctx.strokeRect(W - 32, 62, 32, 12);
+    const toCanvasX = (worldX) => pad + ((st.me === 'a' ? worldX : (B.ARENA_MAX - worldX)) / B.ARENA_MAX) * span;
+    const pos = { a: toCanvasX(b.a.x), b: toCanvasX(b.b.x) };
 
     // 影
     ctx.fillStyle = 'rgba(0,0,0,.18)'; [pos.a, pos.b].forEach((x) => { ctx.beginPath(); ctx.ellipse(x, y + r * 0.9, r * 0.9, 9, 0, 0, Math.PI * 2); ctx.fill(); });
@@ -323,7 +333,7 @@ window.PFBattleUI = (() => {
     };
     side(st.me, '#hudA'); side(other, '#hudB');
     $('#battleTimer').textContent = Math.max(0, Math.ceil(b.limit - b.t));
-    $('#distLabel').textContent = `きょり：${B.RANGE_NAMES[B.RANGE[b.dist]]} ` + ['①','②','③','④'].map((n, i) => i === b.dist ? '●' : '○').join('');
+    $('#distLabel').textContent = b.dist >= 4 ? 'きょり：範囲外 〇〇〇〇×' : (`きょり：${B.RANGE_NAMES[B.RANGE[b.dist]]} ` + ['①','②','③','④'].map((n, i) => i === b.dist ? '●' : '○').join(''));
   }
 
   function loop(now) {

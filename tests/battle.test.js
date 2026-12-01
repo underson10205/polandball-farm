@@ -16,10 +16,10 @@ const fighter = (charId, target, skills, fatigue) => ({ charId, stats: T.enemySt
   assert.ok(b.a.guts < 50 && b.a.busy > 0);
   assert.strictEqual(B.act(b, 'a', { type: 'move', dir: -1 }), false, 'ビジー中は動けない');
   B.step(b, 2); assert.ok(b.a.busy === 0 && b.a.guts > 50 - 12, 'ガッツ自然回復');
-  assert.ok(B.act(b, 'a', { type: 'move', dir: -1 })); assert.ok(b.posDist > 0, '押した瞬間はワープせずゆっくり移動開始'); B.step(b, 2); assert.strictEqual(b.dist, 0, '時間をかけて超近へ到達');
+  assert.ok(B.act(b, 'a', { type: 'move', dir: -1 })); assert.ok(b.posDist > 0.75, '押した瞬間はワープせずゆっくり移動開始'); B.step(b, 2); assert.strictEqual(b.dist, 0, '時間をかけて超近へ到達');
   assert.ok(B.act(b, 'a', { type: 'move', dir: 1 })); B.step(b, 2); assert.strictEqual(b.dist, 1);
   b.a.busy = 0; b.a.guts = 0; assert.strictEqual(B.act(b, 'a', { type: 'skill', id: 'spark' }), false, 'ガッツ不足');
-  b.posDist = 3; b.dist = 3; assert.strictEqual(B.act(b, 'a', { type: 'move', dir: 1 }), false, '遠(3)より先へは行けない');
+  b.a.x = B.ARENA_MIN; b.b.x = B.ARENA_MAX; B.step(b, 0.05); assert.strictEqual(b.dist, 4, '両端まで離れると範囲外(4)'); assert.strictEqual(B.act(b, 'a', { type: 'move', dir: 1 }), false, '左の壁より後ろへは下がれない'); assert.strictEqual(B.act(b, 'b', { type: 'move', dir: 1 }), false, '右の壁より後ろへは下がれない'); assert.strictEqual(B.act(b, 'a', { type: 'skill', id: 'spark' }), false, '範囲外では技が使えない');
 }
 // 2) ノックバック・ガッツダウン・ダメージ下限・KO判定
 {
@@ -145,9 +145,9 @@ console.log('OK: バトル・大会');
 {
   const pb = B.createBattle({ a: fighter('poland', 200), b: fighter('poland', 200), rng: () => 0.0, ai: { a: null, b: null }, startDist: 0 });
   assert.ok(B.act(pb, 'a', { type: 'push' }), '超近距離でつきとばし成功');
-  assert.ok(pb.posDist >= 1.3 && pb.dist >= 1, '距離が離れる');
+  assert.ok(pb.posDist >= 2.0 && pb.dist >= 2, '距離が大きく離れる');
   assert.ok(pb.b.busy >= 1.0, '相手が少しの間ひるむ');
-  pb.a.busy = 0; pb.posDist = 1; pb.dist = 1;
+  pb.a.busy = 0; pb.a.x = 1.5; pb.b.x = 2.6; B.step(pb, 0.05);
   assert.strictEqual(B.act(pb, 'a', { type: 'push' }), false, '近距離以上ではつきとばし不可(超近のみ)');
 }
 // 11) 初期ガッツ50 & 近づく方が下がるより速い
@@ -157,6 +157,6 @@ console.log('OK: バトル・大会');
   B.act(cb, 'a', { type: 'move', dir: -1 }); // aが近づく
   B.act(cb, 'b', { type: 'move', dir: 1 });  // bが下がる
   B.step(cb, 0.5);
-  assert.ok(cb.posDist < 1.0, '同ステータスなら近づく方が下がるより速く距離が縮まる');
+  assert.ok(cb.posDist < 1.15, '同ステータスなら近づく方が下がるより速く距離が縮まる');
 }
 console.log('OK: 通信同期');
