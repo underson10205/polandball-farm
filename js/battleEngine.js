@@ -194,7 +194,8 @@
   function applySnapshot(B, snap) {
     B.t = snap.t; B.dist = snap.dist; B.posDist = snap.posDist != null ? snap.posDist : snap.dist;
     Object.assign(B.a, snap.a); Object.assign(B.b, snap.b);
-    snap.ev.forEach((e) => { B.events.push({ ...e, skill: e.skillId ? Skills.BY_ID[e.skillId] : undefined }); });
+    const PUSH_SK = { id: 'push', name: 'つきとばし', type: 'pow' };
+    snap.ev.forEach((e) => { B.events.push({ ...e, skill: e.skillId === 'push' ? PUSH_SK : (e.skillId ? Skills.BY_ID[e.skillId] : undefined) }); });
     if (snap.over && !B.over) { B.over = true; B.winner = snap.winner; B.reason = snap.reason; }
   }
 
