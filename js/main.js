@@ -88,6 +88,19 @@
     syncBgmBtn();
     bgmBtn.onclick = () => { PFAudio.toggleMute(); syncBgmBtn(); };
   }
+  // iPad / iOS Safari のピンチズーム＆ダブルタップズームを防止
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach((ev) => {
+    document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
+  });
+  let lastTouchEnd = 0;
+  document.addEventListener('touchend', (e) => {
+    const now = Date.now();
+    if (now - lastTouchEnd <= 300 && !(e.target && e.target.tagName === 'INPUT')) {
+      e.preventDefault();
+      if (e.target && e.target.closest) { const btn = e.target.closest('button, .tile'); if (btn && !btn.disabled) btn.click(); }
+    }
+    lastTouchEnd = now;
+  }, { passive: false });
   window.PFGo = go;
   document.querySelectorAll('#nav button[data-screen]').forEach((b) => { b.onclick = () => go(b.dataset.screen); });
   document.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => go(b.dataset.go); });
