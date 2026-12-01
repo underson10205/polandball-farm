@@ -13,11 +13,11 @@ const fighter = (charId, target, skills, fatigue) => ({ charId, stats: T.enemySt
   assert.strictEqual(b.dist, 1);
   assert.strictEqual(B.act(b, 'a', { type: 'skill', id: 'tackle' }), false, 'たいあたりは近距離のみ');
   assert.strictEqual(B.act(b, 'a', { type: 'skill', id: 'spark' }), true, 'ひらめきは中距離で撃てる');
-  assert.ok(b.a.guts < 40 && b.a.busy > 0);
+  assert.ok(b.a.guts < 30 && b.a.busy > 0);
   assert.strictEqual(B.act(b, 'a', { type: 'move', dir: -1 }), false, 'ビジー中は動けない');
-  B.step(b, 2); assert.ok(b.a.busy === 0 && b.a.guts > 40 - 12, 'ガッツ自然回復');
+  B.step(b, 2); assert.ok(b.a.busy === 0 && b.a.guts > 30 - 12, 'ガッツ自然回復');
   assert.ok(B.act(b, 'a', { type: 'move', dir: -1 })); assert.strictEqual(b.dist, 0);
-  B.step(b, 1); assert.ok(B.act(b, 'a', { type: 'move', dir: 1 }) && b.dist === 1);
+  B.step(b, 1.5); assert.ok(B.act(b, 'a', { type: 'move', dir: 1 }) && b.dist === 1);
   b.a.busy = 0; b.a.guts = 0; assert.strictEqual(B.act(b, 'a', { type: 'skill', id: 'spark' }), false, 'ガッツ不足');
   assert.strictEqual(B.act(b, 'a', { type: 'move', dir: 1 }) && B.act(b, 'a', { type: 'move', dir: 1 }), false, '遠より先へは行けない');
 }
@@ -101,6 +101,39 @@ console.log('OK: バトル・大会');
   // ゲスト側の入力はホストの act() で処理される (b側)
   const h2 = B.createBattle({ a: spec('poland', 200), b: spec('japan', 200), rng: seeded(2), ai: { a: null, b: null } });
   const midSkill = h2.b.skills.find((x) => x.range === 'mid'); assert.ok(midSkill, '中距離技がある');
-  assert.ok(B.act(h2, 'b', { type: 'skill', id: midSkill.id }) && h2.b.guts < 40); assert.strictEqual(B.act(h2, 'b', { type: 'skill', id: midSkill.id }), false, 'ビジー中');
+  assert.ok(B.act(h2, 'b', { type: 'skill', id: midSkill.id }) && h2.b.guts < 30); assert.strictEqual(B.act(h2, 'b', { type: 'skill', id: midSkill.id }), false, 'ビジー中');
+}
+
+// 9) ガッツによる命中率・ダメージ変動 & CPUのガッツ貯め思考
+{
+  const lowB = B.createBattle({ a: { charId: 'poland', stats: T.enemyStats('poland', 200, 1), skills: ['tackle', 'spark'], guts: 15 }, b: fighter('poland', 200), rng: () => 0.5, ai: { a: null, b: null } });
+  const highB = B.createBattle({ a: { charId: 'poland', stats: T.enemyStats('poland', 200, 1), skills: ['tackle', 'spark'], guts: 95 }, b: fighter('poland', 200), rng: () => 0.5, ai: { a: null, b: null } });
+  const sk = lowB.a.skills[1];
+  const hitLow = B.calcHitChance(lowB.a, lowB.b, sk);
+  const hitHigh = B.calcHitChance(highB.a, highB.b, sk);
+  assert.ok(hitHigh > hitLow + 20, `ガッツ高で命中UP (${hitLow}% -> ${hitHigh}%)`);
+  // ダメージ差
+  lowB.rng = () => 0.0; highB.rng = () => 0.0;
+  B.act(lowB, 'a', { type: 'skill', id: 'spark' });
+  B.act(highB, 'a', { type: 'skill', id: 'spark' });
+  const dmgLow = lowB.b.maxHp - lowB.b.hp, dmgHigh = highB.b.maxHp - highB.b.hp;
+  assert.ok(dmgHigh > dmgLow * 1.4, `ガッツ高でダメージUP (${dmgLow} -> ${dmgHigh})`);
+  // CPUが低ガッツ時に待機(ガッツ貯め)を選ぶことがある
+  let waits = 0, attacks = 0;
+  const rng = seeded(123);
+  for (let i = 0; i < 60; i++) {
+    const cb = B.createBattle({ a: fighter('poland', 200), b: { charId: 'poland', stats: T.enemyStats('poland', 200, 1), skills: ['tackle', 'spark'], guts: 20 }, rng, ai: { a: null, b: 2 } });
+    const d = B.aiDecide(cb, 'b', 2);
+    if (d === null) waits++; else attacks++;
+  }
+  assert.ok(waits > 20 && attacks > 0, `CPUがガッツ貯めを選択する (waits=${waits}, attacks=${attacks})`);
+  // 実戦でMISSも発生する（全攻撃命中にならない）
+  let hits = 0, misses = 0;
+  for (let s = 1; s <= 30; s++) {
+    const mb = B.createBattle({ a: fighter('poland', 200), b: fighter('poland', 200), rng: seeded(s * 9), ai: { a: 2, b: 2 } });
+    B.simulate(mb);
+    mb.events.forEach((e) => { if (e.type === 'hit' || e.type === 'crit') hits++; if (e.type === 'miss') misses++; });
+  }
+  assert.ok(hits > 0 && misses > 0, `命中とMISSが両方発生 (hits=${hits}, misses=${misses})`);
 }
 console.log('OK: 通信同期');

@@ -8,6 +8,27 @@
   // ランクごとの初期ステータス基準値 / 寿命(週) / 成長適性
   const RANK_BASE = { G: 30, F: 45, E: 65, D: 85, C: 110, B: 140, A: 175, S: 220 };
   const RANK_LIFESPAN = { G: 120, F: 124, E: 130, D: 136, C: 142, B: 148, A: 154, S: 160 };
+  const GROWTH_TYPES = {
+    early:   { id: 'early',   name: '早熟', peak: 0.30, sigma: 0.22 },
+    normal:  { id: 'normal',  name: '普通', peak: 0.50, sigma: 0.24 },
+    sustain: { id: 'sustain', name: '持続', peak: 0.56, sigma: 0.30 },
+    late:    { id: 'late',    name: '晩成', peak: 0.72, sigma: 0.22 },
+  };
+  // キャラごとの成長タイプ（未指定はランクに応じた既定値）
+  const CHAR_GROWTH_TYPE = {
+    poland: 'normal', lithuania: 'early', prussia: 'early', austria: 'normal',
+    england: 'sustain', scotland: 'early', france: 'normal', spain: 'early',
+    italy: 'early', japan: 'sustain', muscovy: 'late', usa13: 'late',
+    plc: 'normal', germany: 'sustain', uk: 'sustain', iberia: 'early',
+    russia: 'late', usa: 'normal', korea: 'early', china: 'late', rome_city: 'normal',
+    german_empire: 'sustain', austria_hungary: 'normal', napoleon: 'early',
+    spanish_empire: 'early', shogunate: 'early', canada: 'sustain', brazil: 'normal', switzerland: 'sustain',
+    british_empire: 'sustain', ussr: 'late', hre: 'late', roman_empire: 'sustain', mongol: 'early', ming: 'late',
+    eu: 'sustain', nato: 'sustain', brics: 'late', asean: 'normal', byzantine: 'late',
+    eurasia: 'late', pan_europe: 'sustain', pacific: 'normal',
+    un: 'sustain', world_empire: 'late', nasa_poland: 'late',
+    earthball: 'late', space_poland: 'late',
+  };
   const RANK_GROWTH = { G: 'E', F: 'D', E: 'C', D: 'C', C: 'B', B: 'B', A: 'A', S: 'A' };
 
   // タイプ別ステータス倍率 [lif, pow, int, ski, spd, def]
@@ -102,13 +123,15 @@
     growth: RANK_GROWTH[rank],
     lifespan: RANK_LIFESPAN[rank],
     gutsRate: { pow: 'fast', spd: 'fast', ai: 'fast', ski: 'normal', bal: 'normal', int: 'normal', life: 'slow', def: 'slow' }[profile],
+    growthType: CHAR_GROWTH_TYPE[id] || 'normal',
+    growthTypeName: GROWTH_TYPES[CHAR_GROWTH_TYPE[id] || 'normal'].name,
     selectable: rank === 'G', // Gランクは最初から自由に選べる
   }));
 
   const BY_ID = {};
   CHARACTERS.forEach((c) => { BY_ID[c.id] = c; });
 
-  const api = { RANKS, RANK_COLORS, STAT_KEYS, STAT_NAMES, PROFILES, PROFILE_NAMES, CHARACTERS, BY_ID, RANK_BASE, RANK_LIFESPAN };
+  const api = { RANKS, RANK_COLORS, GROWTH_TYPES, STAT_KEYS, STAT_NAMES, PROFILES, PROFILE_NAMES, CHARACTERS, BY_ID, RANK_BASE, RANK_LIFESPAN };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.PFChars = api;
 })(typeof window !== 'undefined' ? window : globalThis);

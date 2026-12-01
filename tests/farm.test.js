@@ -36,8 +36,9 @@ const always = (v) => () => v;
   assert.strictEqual(F.doTrain(G, 'run', always(0.5)).ok, false, 'ケガ中はトレ不可');
   assert.strictEqual(F.goCamp(G, 'europe', always(0.5)).ok, false, 'ケガ中は修行不可');
   G.items.medicine = 1; assert.ok(F.useItem(G, 'medicine').ok); assert.strictEqual(G.ranch.injured, 0);
-  G.ranch.fatigue = 40; G.ranch.charm = false;
-  G.items.charm = 1; F.useItem(G, 'charm'); assert.strictEqual(F.doTrain(G, 'run', always(0.99)).kind, 'great'); assert.strictEqual(G.ranch.charm, false);
+  G.items.charm = 1; assert.strictEqual(F.useItem(G, 'charm').ok, false, 'アイテムは1週1回まで');
+  F.doRest(G, always(0.5)); G.ranch.fatigue = 40; G.ranch.charm = false;
+  assert.ok(F.useItem(G, 'charm').ok, '次の週なら使える'); assert.strictEqual(F.doTrain(G, 'run', always(0.99)).kind, 'great'); assert.strictEqual(G.ranch.charm, false);
 }
 // 5) 休養・エサ・ショップ
 {
@@ -83,5 +84,22 @@ for (let seed = 1; seed <= 30; seed++) {
   }
   assert.strictEqual(G.ranch, null, '引退する'); assert.strictEqual(G.retired.length, 1); assert.strictEqual(G.hall.length, 1);
   assert.ok(G.retired[0].weeks >= 100 && G.retired[0].weeks <= 170 + 8 + 4, `寿命週: ${G.retired[0].weeks}`);
+}
+
+// 9) キャラ別成長タイプ（早熟・晩成）の山なりカーブ検証
+{
+  const G1 = F.newGame(); F.startRanch(G1, 'prussia', seeded(10)); // 早熟 (peak 0.30)
+  const G2 = F.newGame(); F.startRanch(G2, 'muscovy', seeded(10)); // 晩成 (peak 0.72)
+  const m1 = G1.ranch, m2 = G2.ranch;
+  m1.week = Math.round(m1.lifespan * 0.30);
+  m2.week = Math.round(m2.lifespan * 0.30);
+  assert.ok(F.growthMult(m1) > F.growthMult(m2), '30%時点では早熟の方がよく伸びる');
+  assert.strictEqual(F.stageOf(m1).id, 'peak', '早熟は30%付近がピーク');
+  const m1Early = F.growthMult(m1);
+  m1.week = Math.round(m1.lifespan * 0.85);
+  assert.ok(m1Early > F.growthMult(m1), 'ピークを過ぎると山なりに下がる');
+  m2.week = Math.round(m2.lifespan * 0.72);
+  assert.strictEqual(F.stageOf(m2).id, 'peak', '晩成は72%付近がピーク');
+  assert.ok(F.growthMult(m2) > F.growthMult(m1), '72%時点では晩成の方がよく伸びる');
 }
 console.log('OK: 育成エンジン');

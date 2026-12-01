@@ -18,7 +18,7 @@ window.PFRanch = (() => {
     if (!G.ranch) return renderPick();
     const m = G.ranch, ch = BY_ID[m.charId], cal = F.calendar(m.week), st = F.stageOf(m);
     $('#rInfo').innerHTML = `<div class="rname">${m.name} <span class="rk" style="background:${RANK_COLORS[ch.rank]}">${ch.rank}</span></div>
-      <div>${cal.year}ねん${cal.month}がつ${cal.weekInMonth}しゅうめ ・ ${st.name}</div>
+      <div>${cal.year}ねん${cal.month}がつ${cal.weekInMonth}しゅうめ ・ ${st.name}（${ch.growthTypeName}）</div>
       <div class="stat"><span>じゅみょう</span>${bar(m.week, m.lifespan, '#7bd88f')}<b>${m.week}/${m.lifespan}</b></div>
       <div class="stat"><span>ひろう</span>${bar(m.fatigue, 100, m.fatigue > 70 ? '#e33' : '#ffa62b')}<b>${m.fatigue}</b></div>
       <div>💰 ${G.money}G ${m.injured ? `<b class="warn">🤕ケガ(あと${m.injured}しゅう)</b>` : ''} ${m.charm ? '🍀おまもり' : ''} ${m.invite ? '🗺️招待状あり' : ''}</div>`;
@@ -35,7 +35,8 @@ window.PFRanch = (() => {
     $('#cCup').innerHTML = PFTournament.unlockedCups(G).map((c, i) => `<button ${avail ? '' : 'disabled'} data-cup="${i}">${c.name}${G.trophies.includes(c.rank) ? ' 🏆' : ''}<small>しょうきん${c.prize}G${avail ? '' : '・つぎは4しゅうめ'}</small></button>`).join('');
     const inv = Object.entries(G.items).filter(([, n]) => n > 0);
     $('#cShop').innerHTML = ['drink', 'medicine', 'charm'].map((id) => `<button data-buy="${id}">${F.ITEMS[id].name}<small>${F.ITEMS[id].price}G ${F.ITEMS[id].desc}</small></button>`).join('');
-    $('#cItems').innerHTML = inv.length ? inv.map(([id, n]) => `<button data-use="${id}">${F.ITEMS[id].name} ×${n}<small>${F.ITEMS[id].desc}</small></button>` +
+    const itemDis = m.itemUsedWeek === m.week ? 'disabled' : '';
+    $('#cItems').innerHTML = inv.length ? inv.map(([id, n]) => `<button ${itemDis} data-use="${id}">${F.ITEMS[id].name} ×${n}<small>${itemDis ? 'こんしゅうはもうつかったよ' : F.ITEMS[id].desc}</small></button>` +
       (id === 'ancient_gem' ? `<button data-sell="1">ほうせきをうる<small>+${F.ITEMS.ancient_gem.sell}G</small></button>` : '')).join('') : '<em>アイテムなし</em>';
   }
 

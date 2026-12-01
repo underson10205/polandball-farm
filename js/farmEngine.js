@@ -59,11 +59,24 @@
       weekInMonth: (week % WEEKS_PER_MONTH) + 1,
     };
   }
+  function growthInfo(m) {
+    const ch = BY_ID[m.charId];
+    return Chars.GROWTH_TYPES[ch.growthType || 'normal'];
+  }
+  function bellCurve(r, gt) {
+    const z = (r - gt.peak) / gt.sigma;
+    return 0.55 + 0.95 * Math.exp(-0.5 * z * z); // ピークで 1.50、端で 0.55 前後の山なり
+  }
   function stageOf(m) {
     const r = m.week / m.lifespan;
-    return STAGES.find((s) => r < s.max);
+    const gt = growthInfo(m);
+    const mult = bellCurve(r, gt);
+    if (r >= 0.92) return { id: 'last', name: '引退まぢか', mult };
+    if (Math.abs(r - gt.peak) <= gt.sigma * 0.65) return { id: 'peak', name: 'ぜっこうちょう', mult };
+    if (r < gt.peak) return { id: r < gt.peak * 0.45 ? 'young' : 'grow', name: r < gt.peak * 0.45 ? '幼年期' : '成長期', mult };
+    return { id: 'old', name: '晩年', mult };
   }
-  const growthMult = (m) => GROWTH_MULT[BY_ID[m.charId].growth] * stageOf(m).mult;
+  const growthMult = (m) => GROWTH_MULT[BY_ID[m.charId].growth] * bellCurve(m.week / m.lifespan, growthInfo(m));
 
   function newMonster(charId, rng, opts = {}) {
     const ch = BY_ID[charId];
@@ -71,7 +84,7 @@
     return {
       uid: Date.now().toString(36) + ri(rng, 100, 999), charId, name: ch.name, week: 0,
       lifespan: ch.lifespan + ri(rng, -6, 6), stats, fatigue: 0, injured: 0,
-      skills: opts.skills ? opts.skills.slice() : ['tackle', 'spark'], charm: false, fedMonth: -1,
+      skills: opts.skills ? opts.skills.slice() : ['tackle', 'spark'], charm: false, fedMonth: -1, itemUsedWeek: -1,
       invite: null, trainCount: 0, retiring: false,
     };
   }
@@ -178,6 +191,7 @@
   }
   function useItem(G, id) {
     const m = G.ranch; if (!m || !G.items[id]) return { ok: false, msgs: ['もっていない'] };
+    if (m.itemUsedWeek === m.week) return { ok: false, msgs: ['アイテムは1しゅうに1かいまでだよ！'] };
     const msgs = [];
     if (id === 'drink') { m.fatigue = clamp(m.fatigue - 35, 0, 100); msgs.push('げんきドリンク！ ひろう-35'); }
     else if (id === 'medicine') { if (!m.injured) return { ok: false, msgs: ['ケガをしていない'] }; m.injured = 0; msgs.push('ケガがなおった！'); }
@@ -185,7 +199,7 @@
     else if (id === 'goldapple') { m.lifespan += 8; msgs.push('じゅみょうが8しゅうのびた！'); }
     else if (id === 'star_shard') { STAT_KEYS.forEach((k) => addStat(m, k, 15)); msgs.push('ぜんステータス+15！'); }
     else return { ok: false, msgs: ['ここでは使えない'] };
-    G.items[id] -= 1; return { ok: true, msgs };
+    G.items[id] -= 1; m.itemUsedWeek = m.week; return { ok: true, msgs };
   }
 
   // 修行: 4週間・有料。ステ条件を満たす技を1つ習得。

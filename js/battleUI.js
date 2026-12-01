@@ -1,4 +1,4 @@
-// バトル画面 (リアルタイム3距離)。
+// バトル画面 (リアルタイム3距離・命中率表示・技アニメーション付き)
 // PFBattleUI.start({title, player, enemy, onEnd})                 … CPU戦
 // PFBattleUI.startNet({title, role:'host'|'guest', a, b, onEnd})  … 通信対戦 (ホスト権威型)
 window.PFBattleUI = (() => {
@@ -8,7 +8,7 @@ window.PFBattleUI = (() => {
   let st = null, raf = 0, last = 0;
 
   function begin(s) {
-    st = Object.assign({ intro: 1.4, texts: [], shake: 0, lastDist: -1, ended: false, time: 0, snapAcc: 0, pendingEv: [], net: null, me: 'a' }, s);
+    st = Object.assign({ intro: 1.4, texts: [], anims: [], shake: 0, lastDist: -1, ended: false, time: 0, snapAcc: 0, pendingEv: [], net: null, me: 'a', banner: null }, s);
     $('#battleTitle').textContent = st.title || 'バトル';
     $('#autoToggle').checked = false; $('#autoLabel').hidden = !!st.net; $('#battleOver').hidden = true;
     PFGo('battle'); buildCommands(true); cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(loop);
@@ -22,39 +22,48 @@ window.PFBattleUI = (() => {
       b: B.createBattle({ a: opts.a, b: opts.b, ai: { a: null, b: null } }) });
   }
 
-  // 自分の操作。ゲストはホストへ送信、それ以外は直接エンジンへ。
   function act(action) {
     if (!st || st.b.over || st.intro > 0) return false;
     if (st.net && st.net.role === 'guest') return PFNet.send('input', action);
     return B.act(st.b, st.me, action);
   }
-  // ホストが受け取ったゲストの入力
   function remoteInput(action) { if (st && st.net && st.net.role === 'host' && st.intro <= 0 && action && (action.type === 'skill' || action.type === 'move')) B.act(st.b, 'b', { type: action.type, id: action.id, dir: action.dir === -1 ? -1 : 1 }); }
-  // ゲストが受け取ったスナップショット
   function remoteState(snap) { if (st && st.net && st.net.role === 'guest') B.applySnapshot(st.b, snap); }
   function remoteLost() { if (st && !st.ended) { st.b.over = true; st.b.winner = st.me; st.b.reason = 'lost'; finish(); } }
 
   function buildCommands(force) {
     const b = st.b; if (!force && st.lastDist === b.dist) return; st.lastDist = b.dist;
     const sk = b[st.me].skills.filter((s) => s.range === B.RANGE[b.dist]);
-    $('#skillBtns').innerHTML = sk.length ? sk.map((s) => `<button class="sk ${s.type}" data-sk="${s.id}">${s.name}<small>${s.type === 'pow' ? '力' : '賢'} ・ ガッツ${s.guts}</small></button>`).join('')
+    $('#skillBtns').innerHTML = sk.length ? sk.map((s) => `<button class="sk ${s.type}" data-sk="${s.id}">${s.name}<small>${s.type === 'pow' ? '力' : '賢'}・ガッツ${s.guts}・<span class="hit">命中--%</span></small></button>`).join('')
       : '<em>この距離で出せる技がない！ うごこう</em>';
   }
   function updateButtons() {
-    const b = st.b, f = b[st.me], can = !b.over && st.intro <= 0 && f.busy <= 0 && !$('#autoToggle').checked;
-    document.querySelectorAll('#skillBtns [data-sk]').forEach((el) => { const s = f.skills.find((x) => x.id === el.dataset.sk); el.disabled = !can || f.guts < s.guts; el.classList.toggle('ready', !el.disabled); });
+    const b = st.b, f = b[st.me], e = b[st.me === 'a' ? 'b' : 'a'];
+    const can = !b.over && st.intro <= 0 && f.busy <= 0 && !$('#autoToggle').checked;
+    document.querySelectorAll('#skillBtns [data-sk]').forEach((el) => {
+      const s = f.skills.find((x) => x.id === el.dataset.sk);
+      if (!s) return;
+      el.disabled = !can || f.guts < s.guts;
+      el.classList.toggle('ready', !el.disabled);
+      const hitEl = el.querySelector('.hit');
+      if (hitEl) hitEl.textContent = `命中${B.calcHitChance(f, e, s)}%`;
+    });
     document.querySelectorAll('#moveBtns button').forEach((el) => { el.disabled = !can; });
   }
 
   function pushEvents() {
     const b = st.b;
-    if (st.net && st.net.role === 'host') st.pendingEv.push(...b.events.map((e) => e)); // 送信用に控える
+    if (st.net && st.net.role === 'host') st.pendingEv.push(...b.events.map((e) => e));
     b.events.splice(0).forEach((ev) => {
       if (ev.type === 'end') { finish(); return; }
       if (ev.type !== 'hit' && ev.type !== 'crit' && ev.type !== 'miss') return;
       const tgtSide = ev.side === 'a' ? 'b' : 'a';
-      st.texts.push({ side: tgtSide, t: 0, text: ev.type === 'miss' ? 'MISS' : (ev.type === 'crit' ? `CRITICAL! ${ev.dmg}` : String(ev.dmg)), color: ev.type === 'miss' ? '#ddd' : (ev.type === 'crit' ? '#ffe14a' : '#ff5a5a'), skill: ev.skill ? ev.skill.name : '' });
-      if (ev.type !== 'miss') st.shake = 0.25;
+      const sk = ev.skill || { id: 'tackle', name: '', type: 'pow' };
+      const dur = (sk.id === 'galaxy' || sk.id === 'meteor' || sk.id === 'slam') ? 0.95 : 0.72;
+      st.anims.push({ side: ev.side, tgt: tgtSide, skillId: sk.id, skillType: sk.type, hit: ev.type !== 'miss', crit: ev.type === 'crit', t: 0, dur });
+      st.banner = { text: `${b[ev.side].name} の ${sk.name}！`, color: sk.type === 'pow' ? '#ff6b6b' : '#4da6ff', t: 0, dur: 1.2 };
+      st.texts.push({ side: tgtSide, t: 0, delay: dur * 0.42, text: ev.type === 'miss' ? 'MISS!' : (ev.type === 'crit' ? `CRITICAL! ${ev.dmg}` : `-${ev.dmg}`), color: ev.type === 'miss' ? '#ffffff' : (ev.type === 'crit' ? '#ffe14a' : '#ff4d4d'), skill: ev.type === 'miss' ? 'かわした！' : sk.name });
+      if (ev.type !== 'miss') st.shake = 0.28;
       PFAudio.play(ev.type === 'miss' ? 'miss' : 'hit');
     });
   }
@@ -68,6 +77,148 @@ window.PFBattleUI = (() => {
     $('#battleOverBtn').onclick = () => { $('#battleOver').hidden = true; st.onEnd(won); };
   }
 
+  // 技ごとのボール移動・回転オフセット
+  function ballAnimTransform(side, basePos) {
+    let dx = 0, dy = 0, rot = 0, flash = 0;
+    const other = side === 'a' ? 'b' : 'a';
+    const toward = basePos[other] - basePos[side];
+    for (const a of st.anims) {
+      const p = Math.min(1, a.t / a.dur);
+      if (a.side === side) {
+        const rush = p < 0.48 ? Math.sin((p / 0.48) * Math.PI * 0.5) : Math.max(0, 1 - (p - 0.48) / 0.52);
+        if (a.skillId === 'tackle' || a.skillId === 'charge') {
+          dx += toward * 0.65 * rush;
+        } else if (a.skillId === 'headbutt') {
+          dx += toward * 0.68 * rush;
+          dy -= Math.sin(p * Math.PI) * 58;
+        } else if (a.skillId === 'rolling') {
+          dx += toward * 0.72 * rush;
+          rot += p * Math.PI * 6 * (toward >= 0 ? 1 : -1);
+        } else if (a.skillId === 'slam' || a.skillId === 'meteor') {
+          dx += toward * 0.78 * (p < 0.55 ? p / 0.55 : Math.max(0, 1 - (p - 0.55) / 0.45));
+          dy -= Math.sin(Math.min(1, p / 0.6) * Math.PI) * 115;
+        } else {
+          // 賢さ技: 少し溜めて前に押し出す
+          dx += (p < 0.3 ? -14 * (p / 0.3) : 12 * Math.max(0, 1 - (p - 0.3) / 0.5)) * (toward >= 0 ? 1 : -1);
+        }
+      } else if (a.tgt === side && p > 0.38) {
+        const hp = (p - 0.38) / 0.62;
+        if (a.hit) {
+          // ヒット時のノックバック＆フラッシュ
+          dx -= Math.sin(hp * Math.PI) * 24 * (toward >= 0 ? 1 : -1);
+          flash = Math.max(flash, hp < 0.45 ? 1 : 0);
+        } else {
+          // MISS時はぴょんとジャンプして回避！
+          dy -= Math.sin(hp * Math.PI) * 52;
+        }
+      }
+    }
+    return { dx, dy, rot, flash };
+  }
+
+  // 技ごとのCanvas2Dエフェクト
+  function drawSkillAnim(ctx, a, pos, y, r) {
+    const p = Math.min(1, a.t / a.dur);
+    const sx = pos[a.side], tx = pos[a.tgt], dir = tx >= sx ? 1 : -1;
+    const impact = p > 0.42;
+    const ip = Math.max(0, (p - 0.42) / 0.58);
+    ctx.save();
+
+    if (a.skillId === 'galaxy') {
+      // 星空暗転＋虹色極太レーザー
+      ctx.fillStyle = `rgba(10, 14, 42, ${Math.sin(p * Math.PI) * 0.55})`;
+      ctx.fillRect(0, 0, W, H);
+      if (p > 0.2) {
+        const bw = Math.sin(Math.min(1, (p - 0.2) / 0.7) * Math.PI) * 44;
+        const colors = ['#ff4fd8', '#ffe14a', '#4df0ff', '#ffffff'];
+        colors.forEach((col, i) => {
+          ctx.strokeStyle = col; ctx.lineWidth = Math.max(2, bw * (1 - i * 0.22));
+          ctx.beginPath(); ctx.moveTo(sx + dir * r * 0.6, y); ctx.lineTo(tx, y); ctx.stroke();
+        });
+      }
+    } else if (a.skillId === 'beam') {
+      const lp = Math.min(1, p / 0.45);
+      const ex = sx + (tx - sx) * lp;
+      ctx.strokeStyle = 'rgba(77, 166, 255, 0.55)'; ctx.lineWidth = 24 * (1 - ip * 0.7);
+      ctx.beginPath(); ctx.moveTo(sx + dir * r * 0.6, y); ctx.lineTo(ex, y); ctx.stroke();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 10 * (1 - ip * 0.7);
+      ctx.beginPath(); ctx.moveTo(sx + dir * r * 0.6, y); ctx.lineTo(ex, y); ctx.stroke();
+    } else if (a.skillId === 'spark') {
+      // 稲妻ジグザグ
+      ctx.strokeStyle = '#ffe14a'; ctx.lineWidth = 5; ctx.shadowColor = '#ffaa00'; ctx.shadowBlur = 10;
+      ctx.beginPath(); ctx.moveTo(sx + dir * r * 0.5, y - 10);
+      const steps = 6;
+      for (let i = 1; i <= steps; i++) {
+        const f = i / steps * Math.min(1, p / 0.5);
+        ctx.lineTo(sx + (tx - sx) * f, y - 10 + (i % 2 ? -22 : 22) * (1 - f * 0.5));
+      }
+      ctx.stroke();
+    } else if (a.skillId === 'flag_wave') {
+      // 3重波動リング
+      for (let i = 0; i < 3; i++) {
+        const wp = Math.max(0, Math.min(1, p * 1.4 - i * 0.16));
+        if (wp <= 0 || wp >= 1) continue;
+        const wx = sx + (tx - sx) * wp;
+        ctx.strokeStyle = ['#ff595e', '#ffca3a', '#1982c4'][i]; ctx.lineWidth = 6 * (1 - wp * 0.5);
+        ctx.beginPath(); ctx.ellipse(wx, y, 16 + wp * 26, 36 + wp * 20, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+    } else if (a.skillId === 'history') {
+      // 本・巻物が相手を包む
+      ctx.font = '28px system-ui, "Noto Color Emoji", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      for (let i = 0; i < 4; i++) {
+        const ang = p * Math.PI * 4 + i * Math.PI / 2;
+        const rad = 52 * (1 - Math.abs(p - 0.5));
+        ctx.fillText(i % 2 ? '📜' : '📖', tx + Math.cos(ang) * rad, y + Math.sin(ang) * rad * 0.65);
+      }
+    } else if (a.skillId === 'treaty') {
+      // 巨大スタンプ拳が飛ぶ
+      const fp = Math.min(1, p / 0.5);
+      const fx = sx + (tx - sx) * fp;
+      ctx.font = `${Math.round(36 + fp * 28)}px system-ui, "Noto Color Emoji", sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('✊', fx, y - 6);
+    } else if (a.skillId === 'meteor') {
+      // 炎の隕石＆着弾爆発
+      if (!impact) {
+        const mp = p / 0.42;
+        const mx = sx + (tx - sx) * mp, my = y - 130 * Math.sin(mp * Math.PI * 0.9);
+        ctx.fillStyle = 'rgba(255, 110, 30, 0.75)';
+        ctx.beginPath(); ctx.arc(mx, my, 34, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fff176';
+        ctx.beginPath(); ctx.arc(mx, my, 18, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (a.skillId === 'charge' || a.skillId === 'rolling') {
+      // スピード線
+      ctx.strokeStyle = a.skillId === 'charge' ? 'rgba(255,80,40,0.7)' : 'rgba(255,255,255,0.75)';
+      ctx.lineWidth = 4;
+      for (let i = -2; i <= 2; i++) {
+        const ly = y + i * 14;
+        ctx.beginPath(); ctx.moveTo(sx, ly); ctx.lineTo(sx + (tx - sx) * Math.min(1, p * 1.6), ly); ctx.stroke();
+      }
+    }
+
+    // ヒット時の衝撃リング＆火花（全技共通の気持ちいい手応え）
+    if (impact && a.hit) {
+      const rad = 18 + ip * (a.crit ? 82 : 58);
+      ctx.globalAlpha = Math.max(0, 1 - ip);
+      ctx.strokeStyle = a.crit ? '#ffe14a' : (a.skillType === 'pow' ? '#ff6b4a' : '#4da6ff');
+      ctx.lineWidth = a.crit ? 9 : 6;
+      if (a.skillId === 'slam') {
+        ctx.beginPath(); ctx.ellipse(tx, y + r * 0.8, rad * 1.4, rad * 0.35, 0, 0, Math.PI * 2); ctx.stroke();
+      } else {
+        ctx.beginPath(); ctx.arc(tx, y, rad, 0, Math.PI * 2); ctx.stroke();
+      }
+      // 飛び散る星・火花
+      const sparks = a.crit ? 8 : 5;
+      ctx.fillStyle = a.crit ? '#ffe14a' : '#ffffff';
+      for (let i = 0; i < sparks; i++) {
+        const ang = (i / sparks) * Math.PI * 2 + ip * 1.5;
+        ctx.beginPath(); ctx.arc(tx + Math.cos(ang) * rad * 0.95, y + Math.sin(ang) * rad * 0.95, 5 * (1 - ip), 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
   function draw() {
     const cv = $('#battleCanvas'), ctx = cv.getContext('2d'), b = st.b, t = st.time;
     ctx.clearRect(0, 0, W, H);
@@ -75,17 +226,49 @@ window.PFBattleUI = (() => {
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     ctx.save(); if (st.shake > 0) ctx.translate((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 6);
     const gap = [120, 270, 430][b.dist], cx = W / 2, y = H * 0.68, r = 52;
-    const other = st.me === 'a' ? 'b' : 'a'; // 自分はいつも左がわ
+    const other = st.me === 'a' ? 'b' : 'a';
     const pos = { [st.me]: cx - gap / 2, [other]: cx + gap / 2 };
+
+    // 影
     ctx.fillStyle = 'rgba(0,0,0,.18)'; [pos.a, pos.b].forEach((x) => { ctx.beginPath(); ctx.ellipse(x, y + r * 0.9, r * 0.9, 9, 0, 0, Math.PI * 2); ctx.fill(); });
+
+    // ボール描画（アニメーションオフセット付き）
     ['a', 'b'].forEach((s) => {
       const f = b[s]; let mood = f.mood; if (b.over && f.hp <= 0) mood = 'dead'; else if (b.over && b.winner === s) mood = 'happy';
-      const dir = s === st.me ? 1 : -1, lunge = f.busy > 0.4 ? 14 * dir : 0;
-      FarmRenderer.drawBall(ctx, pos[s] + lunge, y, r, f.charId, { mood, time: t, moving: f.busy > 0.2 });
+      const tr = ballAnimTransform(s, pos);
+      ctx.save();
+      ctx.translate(pos[s] + tr.dx, y + tr.dy);
+      if (tr.rot) ctx.rotate(tr.rot);
+      FarmRenderer.drawBall(ctx, 0, 0, r, f.charId, { mood, time: t, moving: f.busy > 0.2, hitFlash: tr.flash });
+      ctx.restore();
     });
-    st.texts.forEach((x) => { ctx.font = '900 22px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 5; ctx.strokeStyle = '#1a1d26'; const px = pos[x.side], py = y - r - 20 - x.t * 50; ctx.globalAlpha = Math.max(0, 1 - x.t / 1.2); ctx.strokeText(x.text, px, py); ctx.fillStyle = x.color; ctx.fillText(x.text, px, py); ctx.font = '700 12px system-ui'; ctx.fillStyle = '#fff'; ctx.strokeText(x.skill, px, py + 16); ctx.fillText(x.skill, px, py + 16); ctx.globalAlpha = 1; });
+
+    // 技エフェクト
+    st.anims.forEach((a) => drawSkillAnim(ctx, a, pos, y, r));
+
+    // ダメージ / MISS テキスト
+    st.texts.forEach((x) => {
+      const vt = x.t - (x.delay || 0);
+      if (vt < 0) return;
+      ctx.font = '900 24px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 5; ctx.strokeStyle = '#1a1d26';
+      const px = pos[x.side], py = y - r - 24 - vt * 44;
+      ctx.globalAlpha = Math.max(0, 1 - vt / 1.15);
+      ctx.strokeText(x.text, px, py); ctx.fillStyle = x.color; ctx.fillText(x.text, px, py);
+      ctx.font = '700 13px system-ui'; ctx.fillStyle = '#fff'; ctx.strokeText(x.skill, px, py + 17); ctx.fillText(x.skill, px, py + 17);
+      ctx.globalAlpha = 1;
+    });
+
+    // 技名バナー
+    if (st.banner) {
+      const bp = st.banner.t / st.banner.dur;
+      ctx.globalAlpha = bp > 0.75 ? (1 - bp) / 0.25 : 1;
+      ctx.fillStyle = 'rgba(26,29,38,0.82)'; ctx.beginPath(); ctx.roundRect(cx - 170, 12, 340, 32, 16); ctx.fill();
+      ctx.font = '900 16px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = st.banner.color;
+      ctx.fillText(st.banner.text, cx, 33); ctx.globalAlpha = 1;
+    }
+
     ctx.restore();
-    if (st.intro > 0) { ctx.font = '900 54px system-ui'; ctx.textAlign = 'center'; ctx.lineWidth = 8; ctx.strokeStyle = '#1a1d26'; const msg = st.intro > 0.5 ? 'READY?' : 'FIGHT!'; ctx.strokeText(msg, cx, 100); ctx.fillStyle = '#ffe14a'; ctx.fillText(msg, cx, 100); }
+    if (st.intro > 0) { ctx.font = '900 54px system-ui'; ctx.textAlign = 'center'; ctx.lineWidth = 8; ctx.strokeStyle = '#1a1d26'; const msg = st.intro > 0.5 ? 'READY?' : 'FIGHT!'; ctx.strokeText(msg, cx, 110); ctx.fillStyle = '#ffe14a'; ctx.fillText(msg, cx, 110); }
   }
 
   function hud() {
@@ -105,10 +288,13 @@ window.PFBattleUI = (() => {
     const isGuest = st.net && st.net.role === 'guest';
     if (st.intro > 0) st.intro -= dt;
     else if (!isGuest) { st.b.ai.a = (!st.net && $('#autoToggle').checked) ? 2 : null; B.step(st.b, dt); }
-    else { const f = st.b[st.me]; f.busy = Math.max(0, f.busy - dt); f.guts = Math.min(B.GUTS_MAX, f.guts + f.gutsRate * dt); } // ゲストは次のスナップショットまで自分の分だけ滑らかに
-    st.texts.forEach((x) => { x.t += dt; }); st.texts = st.texts.filter((x) => x.t < 1.2); st.shake = Math.max(0, st.shake - dt);
+    else { const f = st.b[st.me]; f.busy = Math.max(0, f.busy - dt); f.guts = Math.min(B.GUTS_MAX, f.guts + f.gutsRate * dt); }
+    st.anims.forEach((a) => { a.t += dt; }); st.anims = st.anims.filter((a) => a.t < a.dur);
+    st.texts.forEach((x) => { x.t += dt; }); st.texts = st.texts.filter((x) => x.t < 1.2 + (x.delay || 0));
+    if (st.banner) { st.banner.t += dt; if (st.banner.t >= st.banner.dur) st.banner = null; }
+    st.shake = Math.max(0, st.shake - dt);
     pushEvents();
-    if (st.net && st.net.role === 'host') { // ホスト → ゲストへ状態を配信
+    if (st.net && st.net.role === 'host') {
       st.snapAcc += dt * 1000;
       if ((st.snapAcc >= SNAP_MS || st.b.over) && !st.sentFinal) { st.snapAcc = 0; PFNet.send('state', B.snapshot(st.b, st.pendingEv.splice(0))); if (st.b.over) st.sentFinal = true; }
     }

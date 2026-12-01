@@ -28,7 +28,7 @@
     $('#modalCard').innerHTML = `<div class="top"></div><h2 style="text-align:center">${c.name}</h2>
       <p style="text-align:center;margin:0"><span class="tag" style="background:${RANK_COLORS[c.rank]};color:#fff;border-radius:6px;padding:0 8px;font-weight:900">${c.rank}ランク</span> ${c.profileName}</p>
       <p>${c.desc}</p>${stats}
-      <div class="stat"><span>じゅみょう</span><b style="width:auto">${c.lifespan}しゅう</b></div>
+      <div class="stat"><span>じゅみょう</span><b style="width:auto">${c.lifespan}しゅう（${c.growthTypeName}）</b></div>
       <div class="stat"><span>ガッツ回復</span><b style="width:auto">${{ fast: 'はやい', normal: 'ふつう', slow: 'おそい' }[c.gutsRate]}</b></div>
       <h3>つくりかた</h3>${mk}<h3>つかいみち</h3>${used}<button class="close">とじる</button>`;
     $('#modalCard .top').appendChild(makeCanvas(c.id, 180));

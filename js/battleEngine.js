@@ -6,7 +6,7 @@
   const Skills = isNode ? require('./data/skills.js') : root.PFSkills;
   const RANGE = ['near', 'mid', 'far'];
   const RANGE_NAMES = { near: '近', mid: '中', far: '遠' };
-  const GUTS_REGEN = { fast: 7, normal: 5.5, slow: 4.2 };
+  const GUTS_REGEN = { fast: 4.5, normal: 3.5, slow: 2.7 };
   const GUTS_MAX = 99;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -18,7 +18,7 @@
     const skills = (spec.skills || []).map((id) => Skills.BY_ID[id]).filter(Boolean);
     return {
       name: spec.name || ch.name, charId: spec.charId, stats, skills, maxHp: stats.lif, hp: stats.lif,
-      guts: spec.guts == null ? 40 : spec.guts, busy: 0, gutsRate: GUTS_REGEN[ch.gutsRate] || 5.5, moodT: 0, mood: 'normal',
+      guts: spec.guts == null ? 30 : spec.guts, busy: 0, gutsRate: GUTS_REGEN[ch.gutsRate] || 3.5, moodT: 0, mood: 'normal',
     };
   }
 
@@ -27,25 +27,33 @@
     return {
       t: 0, limit: opts.limit || 60, dist: opts.startDist == null ? 1 : opts.startDist, rng: opts.rng || Math.random,
       a: makeFighter(opts.a), b: makeFighter(opts.b), ai: { a: null, b: 2, ...(opts.ai || {}) },
-      aiTimer: { a: 0.5, b: 0.6 }, events: [], over: false, winner: null,
+      aiTimer: { a: 1.0, b: 1.2 }, events: [], over: false, winner: null,
     };
   }
   const other = (s) => (s === 'a' ? 'b' : 'a');
 
-  function resolveSkill(B, side, sk) {
+  // ガッツ50を基準に、少ないと命中率・ダメージが下がり、多いと上がる
+  function calcHitChance(f, e, sk, gutsOverride) {
+    const g = gutsOverride == null ? f.guts : gutsOverride;
+    const gutsDelta = (g - 50) / 50; // -1.0 (g=0) 〜 +0.98 (g=99)
+    return clamp(Math.round(sk.acc * 0.8 + (f.stats.ski - e.stats.spd) * 0.1 + gutsDelta * 18), 5, 95);
+  }
+
+  function resolveSkill(B, side, sk, preGuts) {
     const f = B[side], e = B[other(side)], rng = B.rng;
-    const gutsRatio = f.guts / GUTS_MAX; // 使用前のガッツが多いほど有利
-    const hitP = clamp((sk.acc + (f.stats.ski - e.stats.spd) * 0.08 + gutsRatio * 10) / 100, 0.05, 0.99);
-    if (rng() >= hitP) { return { type: 'miss', side, skill: sk, dmg: 0 }; }
+    const gutsDelta = (preGuts - 50) / 50;
+    const hitPct = calcHitChance(f, e, sk, preGuts);
+    if (rng() * 100 >= hitPct) { return { type: 'miss', side, skill: sk, dmg: 0, hitPct }; }
     const A = sk.type === 'pow' ? f.stats.pow : f.stats.int;
     const D = sk.type === 'pow' ? e.stats.def : e.stats.def * 0.3 + e.stats.int * 0.3;
-    let dmg = sk.power * Math.pow(A / (D * 0.6 + 40), 0.6) * (1 + gutsRatio * 0.2) * (0.9 + rng() * 0.2);
+    const gutsDmgMult = 1 + gutsDelta * 0.3; // 0.70倍 (g=0) 〜 1.30倍 (g=99)
+    let dmg = sk.power * Math.pow(A / (D * 0.6 + 40), 0.6) * gutsDmgMult * (0.9 + rng() * 0.2);
     const crit = rng() < 0.05 + f.stats.ski / (f.stats.ski + 300) * 0.1;
     if (crit) dmg *= 1.5;
-    dmg = Math.max(1, Math.round(dmg)); e.hp = Math.max(0, e.hp - dmg); e.mood = 'hurt'; e.moodT = 0.5;
+    dmg = Math.max(1, Math.round(dmg)); e.hp = Math.max(0, e.hp - dmg); e.mood = 'hurt'; e.moodT = 0.7;
     if (sk.knockback) B.dist = Math.min(2, B.dist + 1);
     if (sk.gutsDown) e.guts = Math.max(0, e.guts - sk.gutsDown);
-    return { type: crit ? 'crit' : 'hit', side, skill: sk, dmg };
+    return { type: crit ? 'crit' : 'hit', side, skill: sk, dmg, hitPct };
   }
 
   // 行動を実行。成功したら true
@@ -53,31 +61,46 @@
     const f = B[side]; if (B.over || !action || f.busy > 0) return false;
     if (action.type === 'move') {
       const nd = clamp(B.dist + action.dir, 0, 2); if (nd === B.dist) return false;
-      B.dist = nd; f.busy = 0.5; B.events.push({ type: 'move', side, dist: nd }); return true;
+      B.dist = nd; f.busy = 0.85; B.events.push({ type: 'move', side, dist: nd }); return true;
     }
     if (action.type === 'skill') {
       const sk = f.skills.find((s) => s.id === action.id);
       if (!sk || f.guts < sk.guts || sk.range !== RANGE[B.dist]) return false;
-      f.guts -= sk.guts; f.busy = 0.7 + sk.guts / 40;
-      const ev = resolveSkill(B, side, sk); ev.t = B.t; B.events.push(ev); return true;
+      const preGuts = f.guts;
+      f.guts -= sk.guts; f.busy = 1.35 + sk.guts / 35;
+      const ev = resolveSkill(B, side, sk, preGuts); ev.t = B.t; B.events.push(ev); return true;
     }
     return false;
   }
 
   function aiDecide(B, side, level) {
-    const f = B[side], rng = B.rng; const cur = RANGE[B.dist];
-    const score = (s) => s.power * s.acc / 100;
+    const f = B[side], e = B[other(side)], rng = B.rng; const cur = RANGE[B.dist];
+    const score = (s) => s.power * Math.pow(s.type === 'pow' ? f.stats.pow : f.stats.int, 0.6) * calcHitChance(f, e, s) / 100;
     const usable = f.skills.filter((s) => s.range === cur && f.guts >= s.guts);
+    const bestAll = f.skills.slice().sort((a, b) => score(b) - score(a))[0];
+    const desiredGuts = 45 + level * 12; // Lv1:57 / Lv2:69 / Lv3:81
+    // 得意な距離が別にあるならそちらへ移動を優先
+    if (bestAll && bestAll.range !== cur && (!usable.length || score(bestAll) > score(usable[0]) * 1.4) && rng() < 0.55 + level * 0.12) {
+      const want = RANGE.indexOf(bestAll.range);
+      if (want !== B.dist) return { type: 'move', dir: want < B.dist ? -1 : 1 };
+    }
     if (usable.length) {
       const best = usable.slice().sort((a, b) => score(b) - score(a))[0];
-      const pickBest = rng() < 0.4 + level * 0.18;
-      // 大技がもうすぐ撃てるなら、すこし待ってガッツをためる (レベル3のみ)
-      if (level >= 3 && f.skills.some((s) => s.range === cur && s.power > best.power && s.guts - f.guts <= 8) && rng() < 0.6) return null;
+      // 連打せず、ガッツが少ないときはあえて貯める選択をする（トドメ時・満タン近くは撃つ）
+      const canFinish = e.hp <= best.power * 0.8;
+      if (!canFinish && f.guts < desiredGuts) {
+        const waitP = clamp(0.5 + (desiredGuts - f.guts) / 110, 0.45, 0.82);
+        if (rng() < waitP) return null;
+      }
+      // もうすぐ大技が撃てるなら待つ
+      if (f.skills.some((s) => s.range === cur && s.power > best.power && s.guts - f.guts <= 12) && rng() < 0.65) return null;
+      const pickBest = rng() < 0.45 + level * 0.16;
       return { type: 'skill', id: (pickBest ? best : usable[Math.floor(rng() * usable.length)]).id };
     }
-    // 今の距離では撃てない → 撃てる技がある距離へ移動
+    // 今の距離では撃てない → 撃てる技がある距離へ移動（ガッツが低いときはそのまま貯めることも）
+    if (f.guts < 25 && rng() < 0.5) return null;
     const reach = f.skills.filter((s) => f.guts >= s.guts - 15).sort((a, b) => score(b) - score(a))[0];
-    if (reach && rng() < 0.5 + level * 0.15) { const want = RANGE.indexOf(reach.range); if (want !== B.dist) return { type: 'move', dir: want < B.dist ? -1 : 1 }; }
+    if (reach && rng() < 0.45 + level * 0.15) { const want = RANGE.indexOf(reach.range); if (want !== B.dist) return { type: 'move', dir: want < B.dist ? -1 : 1 }; }
     return null;
   }
 
@@ -93,7 +116,7 @@
       B.aiTimer[s] -= dt;
       if (B.aiTimer[s] <= 0 && B[s].busy <= 0) {
         act(B, s, aiDecide(B, s, lv));
-        B.aiTimer[s] = (1.0 - lv * 0.2) + B.rng() * 0.25;
+        B.aiTimer[s] = (1.45 - lv * 0.18) + B.rng() * 0.45;
       }
     });
     if (B.a.hp <= 0 || B.b.hp <= 0) { B.over = true; B.winner = B.a.hp <= 0 ? 'b' : 'a'; B.reason = 'ko'; }
@@ -128,6 +151,6 @@
     if (snap.over && !B.over) { B.over = true; B.winner = snap.winner; B.reason = snap.reason; }
   }
 
-  const api = { sanitizeSpec, snapshot, applySnapshot, RANGE, RANGE_NAMES, GUTS_MAX, makeFighter, createBattle, act, step, simulate, aiDecide };
+  const api = { sanitizeSpec, snapshot, applySnapshot, calcHitChance, RANGE, RANGE_NAMES, GUTS_MAX, makeFighter, createBattle, act, step, simulate, aiDecide };
   if (isNode) module.exports = api; else root.PFBattle = api;
 })(typeof window !== 'undefined' ? window : globalThis);
