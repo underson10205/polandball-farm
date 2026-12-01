@@ -121,6 +121,18 @@
     ['space_poland', '宇宙ポーランド', 'S', 'ai', { t: 'h', c: ['#ffffff', '#dc143c'], em: '⭐', acc: '🚀' }, 'Poland can into space!! さいごのゴール！'],
   ];
 
+  const STAT_GROWTH_GRADES = ['A', 'B', 'C', 'D', 'E', 'F'];
+  const STAT_GROWTH_MULT = { A: 1.45, B: 1.25, C: 1.05, D: 0.88, E: 0.72, F: 0.58 };
+  const STAT_GROWTH_COLOR = { A: '#e6396b', B: '#f08214', C: '#2aa34a', D: '#2c82e0', E: '#7a5af8', F: '#8690a0' };
+  const STAT_GROWTH_DESC = { A: '超あがりやすい', B: 'あがりやすい', C: 'ふつう', D: 'すこしあがりにくい', E: 'あがりにくい', F: '超あがりにくい' };
+  function calcStatGrowth(rankIdx, profile) {
+    const mult = PROFILES[profile]; const out = {};
+    STAT_KEYS.forEach((k, i) => {
+      const score = mult[i] * 2.2 + rankIdx * 0.24;
+      out[k] = score >= 3.65 ? 'A' : score >= 3.05 ? 'B' : score >= 2.50 ? 'C' : score >= 2.05 ? 'D' : score >= 1.72 ? 'E' : 'F';
+    });
+    return out;
+  }
   function calcBaseStats(rank, profile) {
     const base = RANK_BASE[rank];
     const mult = PROFILES[profile];
@@ -137,6 +149,7 @@
     rankIndex: RANKS.indexOf(rank),
     base: calcBaseStats(rank, profile),
     growth: RANK_GROWTH[rank],
+    statGrowth: calcStatGrowth(RANKS.indexOf(rank), profile),
     lifespan: RANK_LIFESPAN[rank],
     gutsSpeed: CHAR_GUTS_SPEED[id] || 3.6,
     gutsSpeedLabel: gutsLabel(CHAR_GUTS_SPEED[id] || 3.6),
@@ -149,7 +162,7 @@
   const BY_ID = {};
   CHARACTERS.forEach((c) => { BY_ID[c.id] = c; });
 
-  const api = { RANKS, RANK_COLORS, GROWTH_TYPES, STAT_KEYS, STAT_NAMES, PROFILES, PROFILE_NAMES, CHARACTERS, BY_ID, RANK_BASE, RANK_LIFESPAN };
+  const api = { RANKS, RANK_COLORS, GROWTH_TYPES, STAT_GROWTH_GRADES, STAT_GROWTH_MULT, STAT_GROWTH_COLOR, STAT_GROWTH_DESC, STAT_KEYS, STAT_NAMES, PROFILES, PROFILE_NAMES, CHARACTERS, BY_ID, RANK_BASE, RANK_LIFESPAN };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.PFChars = api;
 })(typeof window !== 'undefined' ? window : globalThis);

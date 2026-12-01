@@ -76,7 +76,11 @@
     if (r < gt.peak) return { id: r < gt.peak * 0.45 ? 'young' : 'grow', name: r < gt.peak * 0.45 ? '幼年期' : '成長期', mult };
     return { id: 'old', name: '晩年', mult };
   }
-  const growthMult = (m) => GROWTH_MULT[BY_ID[m.charId].growth] * bellCurve(m.week / m.lifespan, growthInfo(m));
+  const growthMult = (m, statKey) => {
+    const ch = BY_ID[m.charId];
+    const base = statKey && ch.statGrowth ? Chars.STAT_GROWTH_MULT[ch.statGrowth[statKey]] : GROWTH_MULT[ch.growth];
+    return base * bellCurve(m.week / m.lifespan, growthInfo(m));
+  };
 
   function newMonster(charId, rng, opts = {}) {
     const ch = BY_ID[charId];
@@ -159,8 +163,8 @@
     } else if (kind === 'fail') {
       msgs.push(`${t.name}は しっぱい…。ひろうでうまくいかない！`);
     } else {
-      const gm = growthMult(m) * (kind === 'great' ? 1.5 : 1);
-      const calc = (a, b, k) => Math.max(1, Math.round(ri(rng, a, b) * gm * (k === 'lif' ? 2 : 1)));
+      const greatMul = kind === 'great' ? 1.5 : 1;
+      const calc = (a, b, k) => Math.max(1, Math.round(ri(rng, a, b) * growthMult(m, k) * greatMul * (k === 'lif' ? 2 : 1)));
       if (heavy) {
         gains[t.main] = calc(18, 26, t.main); gains[t.sub] = calc(8, 12, t.sub);
         const d = ri(rng, 3, 6); addStat(m, t.down, -d); gains[t.down] = -d;

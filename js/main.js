@@ -22,7 +22,7 @@
 
   function showDetail(c) {
     const max = 999;
-    const stats = STAT_KEYS.map((k) => `<div class="stat"><span>${STAT_NAMES[k]}</span><div class="bar"><i style="width:${Math.min(100, c.base[k] / max * 100 * 1.6)}%"></i></div><b>${c.base[k]}</b></div>`).join('');
+    const stats = STAT_KEYS.map((k) => { const sg = c.statGrowth[k]; return `<div class="stat"><span>${STAT_NAMES[k]} <i class="gr" style="background:${PFChars.STAT_GROWTH_COLOR[sg]}">${sg}</i></span><div class="bar"><i style="width:${Math.min(100, c.base[k] / max * 100 * 1.6)}%"></i></div><b>${c.base[k]}</b></div>`; }).join('') + '<div style="font-size:11px;color:#555;margin:3px 0 6px">成長率ランク：A(超あがりやすい) → F(超あがりにくい)</div>';
     const mk = recipesFor(c.id).map(recipeHtml).join('') || '<div class="recipe">ぼくじょうで えらべる！（Gランク）</div>';
     const used = usedIn(c.id).map(recipeHtml).join('') || '<div class="recipe">これいじょうのがっぺいはなし（さいごのゴール！）</div>';
     $('#modalCard').innerHTML = `<div class="top"></div><h2 style="text-align:center">${c.name}</h2>
