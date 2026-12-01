@@ -14,6 +14,7 @@
     <button data-screen="ranch">ぼくじょう</button>
     <button data-screen="dex" class="on">ずかん</button>
     <button data-screen="merge">がっぺい</button>
+    <button data-screen="versus">つうしん</button>
   </nav>
 </header>
 
@@ -25,7 +26,7 @@
       <button class="big" data-go="ranch">ぼくじょうへ</button>
       <button class="big" data-go="dex">ずかん・レシピをみる</button>
       <button class="big" data-go="merge">がっぺいシミュレーター</button>
-      <button class="big" disabled>つうしんたいせん <small>(じゅんびちゅう)</small></button>
+      <button class="big" data-go="versus">つうしんたいせん</button>
     </div>
   </section>
 
@@ -71,9 +72,26 @@
     <div class="cmdPanel">
       <div id="moveBtns"><button data-dir="-1">◀ ちかづく</button><button data-dir="1">はなれる ▶</button></div>
       <div id="skillBtns"></div>
-      <label class="auto"><input type="checkbox" id="autoToggle"> おまかせ</label>
+      <label class="auto" id="autoLabel"><input type="checkbox" id="autoToggle"> おまかせ</label>
     </div>
     <div id="battleOver" class="over" hidden><div class="card"><h2 id="battleOverText"></h2><p id="battleOverSub"></p><button id="battleOverBtn" class="close">つぎへ</button></div></div>
+  </section>
+
+  <section id="screen-versus" class="screen">
+    <p class="lead">ともだちと つうしんたいせん！（同じWi-Fiやネットにつながっているときに使えるよ）</p>
+    <h3>1. つかうボールをえらぼう <small>(殿堂入りボックスから)</small></h3>
+    <div id="vsPick" class="grid small"></div>
+    <div id="vsMenu">
+      <h3>2. へやをつくる / へやにはいる</h3>
+      <div class="vsRow"><button id="vsHost" class="big">へやをつくる</button>
+        <span><input id="vsCode" inputmode="numeric" maxlength="4" placeholder="4けたのコード"> <button id="vsJoin" class="big">へやにはいる</button></span></div>
+    </div>
+    <div id="vsRoom" class="vsRoom" hidden>
+      <div id="vsCodeBig" class="codeBig"></div><div id="vsQR" class="qr"></div>
+      <div id="vsStatus" class="mergeInfo"></div>
+      <div class="vsVs"><div id="vsMe" class="tile"></div><b>VS</b><div id="vsOpp" class="tile"></div></div>
+      <button id="vsStart" class="big" hidden>たたかう！</button> <button id="vsLeave" class="close">へやをでる</button>
+    </div>
   </section>
 
   <section id="screen-merge" class="screen">
@@ -97,6 +115,8 @@
 <script src="js/polandballRenderer.js"></script>
 <script src="js/farmRenderer.js"></script>
 <script src="js/audio.js"></script>
+<script src="lib/peerjs.min.js"></script>
+<script src="lib/qrcode.min.js"></script>
 <script src="js/farmEngine.js"></script>
 <script src="js/battleEngine.js"></script>
 <script src="js/tournament.js"></script>
@@ -105,6 +125,8 @@
 <script src="js/mergeEngine.js"></script>
 <script src="js/battleUI.js"></script>
 <script src="js/ranchUI.js"></script>
+<script src="js/network.js"></script>
+<script src="js/versusUI.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

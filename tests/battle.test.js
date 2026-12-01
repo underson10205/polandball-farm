@@ -77,3 +77,30 @@ function winRate(aTarget, bTarget, n, fatA) {
   console.log('60週育成プロイセン vs G級準決勝 勝率', (w / 40).toFixed(2), 'pow', m.stats.pow, 'lif', m.stats.lif); assert.ok(w / 40 > 0.3, '育成すればG級は戦える');
 }
 console.log('OK: バトル・大会');
+
+// 8) 通信対戦: 受信ファイターの検証 / スナップショット同期
+{
+  assert.strictEqual(B.sanitizeSpec(null), null); assert.strictEqual(B.sanitizeSpec({ charId: 'nope', stats: {}, skills: ['tackle'] }), null);
+  assert.strictEqual(B.sanitizeSpec({ charId: 'poland', stats: { lif: 1 }, skills: ['tackle'] }), null, 'ステ欠損は拒否');
+  const ok = B.sanitizeSpec({ charId: 'poland', stats: { lif: 99999, pow: -5, int: 10, ski: 10, spd: 10, def: 10 }, skills: ['tackle', 'hack', 'spark'], fatigue: 99 });
+  assert.ok(ok && ok.stats.lif === 999 && ok.stats.pow === 1 && ok.skills.join() === 'tackle,spark' && ok.fatigue === 0, '範囲外はクランプ・未知の技は除外');
+  const spec = (id, t) => ({ charId: id, stats: T.enemyStats(id, t, 1), skills: T.enemySkills(T.enemyStats(id, t, 1)) });
+  const host = B.createBattle({ a: spec('prussia', 300), b: spec('japan', 280), rng: seeded(9), ai: { a: 2, b: 2 } });
+  const guest = B.createBattle({ a: spec('prussia', 300), b: spec('japan', 280), rng: seeded(1), ai: { a: null, b: null } });
+  let n = 0, hits = 0;
+  while (!host.over && n++ < 2000) {
+    B.step(host, 0.05);
+    if (n % 3 === 0 || host.over) {
+      const evs = host.events.splice(0); hits += evs.filter((e) => e.type === 'hit' || e.type === 'crit').length;
+      const snap = JSON.parse(JSON.stringify(B.snapshot(host, evs))); B.applySnapshot(guest, snap);
+      assert.strictEqual(guest.a.hp, host.a.hp); assert.strictEqual(guest.b.hp, host.b.hp); assert.strictEqual(guest.dist, host.dist);
+      guest.events.splice(0).forEach((e) => { if (e.skillId) assert.ok(e.skill && e.skill.id === e.skillId, '技を復元'); });
+    }
+  }
+  assert.ok(host.over && guest.over && guest.winner === host.winner && guest.reason === host.reason, '勝敗も同期'); assert.ok(hits > 0);
+  // ゲスト側の入力はホストの act() で処理される (b側)
+  const h2 = B.createBattle({ a: spec('poland', 200), b: spec('japan', 200), rng: seeded(2), ai: { a: null, b: null } });
+  const midSkill = h2.b.skills.find((x) => x.range === 'mid'); assert.ok(midSkill, '中距離技がある');
+  assert.ok(B.act(h2, 'b', { type: 'skill', id: midSkill.id }) && h2.b.guts < 40); assert.strictEqual(B.act(h2, 'b', { type: 'skill', id: midSkill.id }), false, 'ビジー中');
+}
+console.log('OK: 通信同期');

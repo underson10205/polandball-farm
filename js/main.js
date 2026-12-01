@@ -70,6 +70,7 @@
   function go(name) {
     if (name === 'ranch') PFRanch.render();
     if (name === 'dex') renderDex();
+    if (name === 'versus' && !PFNet.isConnected()) PFVersus.renderPick();
     document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('show', s.id === 'screen-' + name));
     document.querySelectorAll('#nav button').forEach((b) => b.classList.toggle('on', b.dataset.screen === name));
   }
@@ -82,6 +83,6 @@
   const hero = $('#heroCanvas');
   (function loop(t) { FarmRenderer.renderToCanvas(hero, 'poland', 'normal', t / 1000); requestAnimationFrame(loop); })(0);
 
-  PFBattleUI.init(); PFRanch.init(); renderDex(); renderMergePick(); updateMerge(); go(location.hash.slice(1) || 'title');
+  PFBattleUI.init(); PFRanch.init(); PFVersus.init(); renderDex(); renderMergePick(); updateMerge(); go(/^#join=/.test(location.hash) ? 'versus' : (location.hash.slice(1) || 'title'));
   window.__pf = { go, showDetail }; // デバッグ用
 })();

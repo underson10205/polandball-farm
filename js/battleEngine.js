@@ -107,6 +107,27 @@
 
   function simulate(B, dt = 0.1) { let n = 0; while (!B.over && n++ < 100000) step(B, dt); return B; }
 
-  const api = { RANGE, RANGE_NAMES, GUTS_MAX, makeFighter, createBattle, act, step, simulate, aiDecide };
+
+  // ---- 通信対戦用: 受信ファイターの検証 / スナップショット同期 (ホスト権威型) ----
+  function sanitizeSpec(spec) {
+    if (!spec || typeof spec !== 'object' || !Chars.BY_ID[spec.charId]) return null;
+    const stats = {};
+    for (const k of Chars.STAT_KEYS) { const v = Number(spec.stats && spec.stats[k]); if (!Number.isFinite(v)) return null; stats[k] = clamp(Math.round(v), 1, 999); }
+    const skills = (Array.isArray(spec.skills) ? spec.skills : []).filter((id) => Skills.BY_ID[id]).slice(0, 12);
+    if (!skills.length) return null;
+    return { charId: spec.charId, name: String(spec.name || Chars.BY_ID[spec.charId].name).slice(0, 20), stats, skills, fatigue: 0 };
+  }
+  const slimEvent = (e) => ({ type: e.type, side: e.side, skillId: e.skill && e.skill.id, dmg: e.dmg, dist: e.dist, winner: e.winner, reason: e.reason });
+  function snapshot(B, events) {
+    const f = (x) => ({ hp: x.hp, guts: Math.round(x.guts * 10) / 10, busy: Math.round(x.busy * 100) / 100, mood: x.mood, moodT: x.moodT });
+    return { t: Math.round(B.t * 100) / 100, dist: B.dist, a: f(B.a), b: f(B.b), over: B.over, winner: B.winner, reason: B.reason, ev: (events || []).map(slimEvent) };
+  }
+  function applySnapshot(B, snap) {
+    B.t = snap.t; B.dist = snap.dist; Object.assign(B.a, snap.a); Object.assign(B.b, snap.b);
+    snap.ev.forEach((e) => { B.events.push({ ...e, skill: e.skillId ? Skills.BY_ID[e.skillId] : undefined }); });
+    if (snap.over && !B.over) { B.over = true; B.winner = snap.winner; B.reason = snap.reason; }
+  }
+
+  const api = { sanitizeSpec, snapshot, applySnapshot, RANGE, RANGE_NAMES, GUTS_MAX, makeFighter, createBattle, act, step, simulate, aiDecide };
   if (isNode) module.exports = api; else root.PFBattle = api;
 })(typeof window !== 'undefined' ? window : globalThis);
