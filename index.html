@@ -71,9 +71,14 @@
     <div class="battleHead"><div id="hudA" class="hud"></div><div class="mid"><div id="battleTitle"></div><div id="battleTimer" class="timer">60</div><div id="distLabel"></div></div><div id="hudB" class="hud right"></div></div>
     <canvas id="battleCanvas" width="640" height="300"></canvas>
     <div class="cmdPanel">
-      <div id="moveBtns"><button data-dir="1">◀ はなれる<small>[A / ←]</small></button><button data-dir="-1">ちかづく ▶<small>[D / →]</small></button><button id="pushBtn" data-push="1" style="background:#ffe082">💨 つきとばし<small>[S / Space]</small></button></div>
-      <div id="skillBtns"></div>
-      <label class="auto" id="autoLabel"><input type="checkbox" id="autoToggle"> おまかせ</label>
+      <div class="myCmd">
+        <div class="cmdTop"><div id="moveBtns"><button data-dir="1">◀ はなれる<small>[A / ←]</small></button><button data-dir="-1">ちかづく ▶<small>[D / →]</small></button><button id="pushBtn" data-push="1" style="background:#ffe082">💨 つきとばし<small>[S / Space]</small></button></div><label class="auto" id="autoLabel"><input type="checkbox" id="autoToggle"> おまかせ</label></div>
+        <div id="skillBtns"></div>
+      </div>
+      <div class="oppCmd">
+        <div class="oppHead">あいての技（この距離）</div>
+        <div id="oppSkills"></div>
+      </div>
     </div>
     <div id="battleOver" class="over" hidden><div class="card"><h2 id="battleOverText"></h2><p id="battleOverSub"></p><button id="battleOverBtn" class="close">つぎへ</button></div></div>
   </section>

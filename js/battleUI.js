@@ -35,9 +35,14 @@ window.PFBattleUI = (() => {
 
   function buildCommands(force) {
     const b = st.b; if (!force && st.lastDist === b.dist) return; st.lastDist = b.dist;
-    const sk = b[st.me].skills.filter((s) => s.range === B.RANGE[b.dist]);
+    const other = st.me === 'a' ? 'b' : 'a';
+    const curRange = B.RANGE[b.dist];
+    const sk = b[st.me].skills.filter((s) => s.range === curRange);
     $('#skillBtns').innerHTML = sk.length ? sk.map((s, i) => `<button class="sk ${s.type}" data-sk="${s.id}">[${i + 1}] ${s.name}<small>${s.type === 'pow' ? '力' : '賢'}・ガッツ${s.guts}・<span class="hit">命中--%</span></small></button>`).join('')
       : '<em>この距離で出せる技がない！ うごこう</em>';
+    const osk = b[other].skills.filter((s) => s.range === curRange);
+    $('#oppSkills').innerHTML = osk.length ? osk.map((s) => `<div class="osk ${s.type}" data-osk="${s.id}"><b>${s.name}</b><small>ガッツ${s.guts}・<span class="hit">命中--%</span></small></div>`).join('')
+      : '<em style="font-size:11px;color:#777">この距離の技なし</em>';
   }
   function updateButtons() {
     const b = st.b, f = b[st.me], e = b[st.me === 'a' ? 'b' : 'a'];
@@ -51,6 +56,13 @@ window.PFBattleUI = (() => {
       if (hitEl) hitEl.textContent = `命中${B.calcHitChance(f, e, s)}%`;
     });
     document.querySelectorAll('#moveBtns button').forEach((el) => { el.disabled = !can || (el.dataset.push ? b.dist !== 0 : false); });
+    document.querySelectorAll('#oppSkills [data-osk]').forEach((el) => {
+      const s = e.skills.find((x) => x.id === el.dataset.osk);
+      if (!s) return;
+      el.classList.toggle('ready', !b.over && e.guts >= s.guts);
+      const hitEl = el.querySelector('.hit');
+      if (hitEl) hitEl.textContent = `命中${B.calcHitChance(e, f, s)}%`;
+    });
   }
 
   function pushEvents() {
