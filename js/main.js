@@ -89,7 +89,7 @@
     bgmBtn.onclick = () => { PFAudio.toggleMute(); syncBgmBtn(); };
   }
   window.PFGo = go;
-  document.querySelectorAll('#nav button').forEach((b) => { b.onclick = () => go(b.dataset.screen); });
+  document.querySelectorAll('#nav button[data-screen]').forEach((b) => { b.onclick = () => go(b.dataset.screen); });
   document.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => go(b.dataset.go); });
   $('#modal').onclick = (e) => { if (e.target.id === 'modal') $('#modal').hidden = true; };
 
