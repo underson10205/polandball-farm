@@ -98,3 +98,18 @@ button.sk small { display:block; font-size:10px; } .auto { font-weight:900; font
 .gr { font-style:normal; font-size:11px; font-weight:900; color:#fff; border-radius:5px; padding:0 5px; line-height:1.4; }
 
 .stat b { width:44px; }
+
+/* コンパクト＆1画面フィット調整 */
+header { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:5px 10px; }
+header h1 { margin:0; font-size:16px; white-space:nowrap; }
+nav { flex:1; align-items:center; flex-wrap:wrap; }
+nav button { padding:4px 10px; font-size:13px; }
+main { padding:8px 10px; }
+#screen-battle { max-width:860px; margin:0 auto; }
+.battleHead { margin-bottom:4px; }
+.battleHead .hud { padding:3px 7px; }
+.battleHead .timer { font-size:24px; }
+#battleCanvas { width:auto; max-width:100%; max-height:calc(100vh - 230px); height:auto; aspect-ratio:640 / 300; margin:0 auto; }
+.cmdPanel { margin-top:6px; gap:6px; align-items:center; }
+#moveBtns { flex-direction:row; flex-wrap:wrap; gap:6px; }
+.cmdPanel button { padding:8px 10px; font-size:13px; }
