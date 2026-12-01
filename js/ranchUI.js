@@ -48,7 +48,67 @@ window.PFRanch = (() => {
       d.onclick = () => { if (confirm(`${c.name}をそだてる？`)) { const r = F.startRanch(G, c.id, rng); logLines = []; log(r.msgs); render(); } };
       g.appendChild(d);
     });
-    $('#retiredList').innerHTML = G.retired.length ? G.retired.map((r) => `<div class="recipe">🎓 ${r.name} (${r.weeks}しゅう) ちから${r.stats.pow} かしこさ${r.stats.int} ライフ${r.stats.lif}</div>`).join('') : '<em>まだ引退したボールはいません</em>';
+    renderRetired(); renderHall();
+  }
+
+  // ---- 引退ルームと併合 ----
+  let selMerge = [];
+  function miniCard(rec, cls, attrs) {
+    const d = document.createElement('div'); d.className = 'tile ' + (cls || ''); d.dataset.uid = rec.uid;
+    const ch = BY_ID[rec.charId];
+    d.innerHTML = `<span class="badge" style="background:${RANK_COLORS[ch.rank]}">${ch.rank}</span>`;
+    const cv = document.createElement('canvas'); cv.width = cv.height = 100; FarmRenderer.renderToCanvas(cv, rec.charId, 'normal', 0.3); d.appendChild(cv);
+    d.insertAdjacentHTML('beforeend', `<div class="nm">${rec.name}</div><small>力${rec.stats.pow} 賢${rec.stats.int} 命${rec.stats.ski}<br>回${rec.stats.spd} 丈${rec.stats.def} 体${rec.stats.lif}</small>`);
+    return d;
+  }
+  function renderRetired() {
+    selMerge = selMerge.filter((uid) => G.retired.some((r) => r.uid === uid));
+    const list = $('#retiredList'); list.innerHTML = '';
+    if (!G.retired.length) list.innerHTML = '<em>まだ引退したボールはいません</em>';
+    G.retired.forEach((rec) => {
+      const d = miniCard(rec, selMerge.includes(rec.uid) ? 'sel' : '');
+      d.onclick = () => { selMerge = selMerge.includes(rec.uid) ? selMerge.filter((x) => x !== rec.uid) : [...selMerge, rec.uid].slice(-2); renderRetired(); };
+      list.appendChild(d);
+    });
+    const info = $('#mergeInfo'), btn = $('#mergeBtn');
+    const p = selMerge.length === 2 ? PFMerge.preview(G, selMerge[0], selMerge[1]) : null;
+    if (!p) { info.textContent = selMerge.length ? 'もう1たいえらんでね' : ''; btn.disabled = true; return; }
+    if (!p.ok) { info.innerHTML = `<b class="warn">${p.reason}</b>`; btn.disabled = true; return; }
+    info.innerHTML = `<b>${p.a.name} ＋ ${p.b.name} ＝ <span style="color:${RANK_COLORS[p.result.rank]}">${p.result.name} (${p.result.rank}ランク)</span></b><br>` +
+      `ひきつぎ: ${STAT_KEYS.map((k) => STAT_NAMES[k] + '+' + p.bonus[k]).join(' ')}<br>技: ${p.skills.length ? p.skills.map((id) => PFSkills.BY_ID[id].name).join('、') : 'なし'}`;
+    btn.disabled = false;
+  }
+  function renderHall() {
+    const list = $('#hallList'); list.innerHTML = '';
+    if (!G.hall.length) list.innerHTML = '<em>引退したボールがここにとうろくされるよ</em>';
+    G.hall.forEach((rec) => { const d = miniCard(rec, ''); d.onclick = () => practiceMenu(rec); list.appendChild(d); });
+  }
+  function practiceMenu(rec) {
+    $('#modalCard').innerHTML = `<h2 style="text-align:center">${rec.name} でれんしゅうたいせん</h2><p style="text-align:center">あいてのランクをえらんでね（けっかはなにもかわらないよ）</p>
+      <div class="btns">${PFTournament.CUPS.map((c, i) => `<button data-p="${i}">${c.rank}ランク</button>`).join('')}</div><button class="close">やめる</button>`;
+    $('#modal').hidden = false; $('#modalCard .close').onclick = () => { $('#modal').hidden = true; };
+    $('#modalCard').querySelectorAll('[data-p]').forEach((b) => { b.onclick = () => {
+      $('#modal').hidden = true; const enemy = PFTournament.makeEnemy(+b.dataset.p, 1, rng);
+      PFBattleUI.start({ title: `れんしゅう ${rec.name} vs ${enemy.name}`, player: PFMerge.hallFighter(rec), enemy, onEnd: () => { PFGo('ranch'); render(); } });
+    }; });
+  }
+  function mergeFlow() {
+    if (selMerge.length !== 2 || !confirm('がっぺいする？ (そざいの2たいは引退ルームからそつぎょうするよ)')) return;
+    const res = PFMerge.doMerge(G, selMerge[0], selMerge[1], rng); if (!res.ok) { log(res.msgs); return render(); }
+    selMerge = []; save(); log(res.msgs);
+    const p = res.preview, card = $('#modalCard');
+    card.innerHTML = '<canvas id="mergeCv" width="360" height="220" style="width:100%"></canvas><h2 id="mergeTxt" style="text-align:center"></h2><div id="mergeSub" style="text-align:center"></div><button class="close" id="mergeOk" hidden>OK</button>';
+    $('#modal').hidden = false; const cv = $('#mergeCv'), ctx = cv.getContext('2d'); const t0 = performance.now();
+    (function anim(now) {
+      const t = (now - t0) / 1000; ctx.clearRect(0, 0, 360, 220);
+      const g = ctx.createLinearGradient(0, 0, 0, 220); g.addColorStop(0, '#fff3b0'); g.addColorStop(1, '#ffd0f0'); ctx.fillStyle = g; ctx.fillRect(0, 0, 360, 220);
+      if (t < 1.3) { const k = Math.min(1, t / 1.1), e = k * k; FarmRenderer.drawBall(ctx, 60 + 120 * e, 130, 42, p.a.charId, { time: t, moving: true }); FarmRenderer.drawBall(ctx, 300 - 120 * e, 130, 42, p.b.charId, { time: t, moving: true }); }
+      else if (t < 1.7) { ctx.fillStyle = `rgba(255,255,255,${Math.min(1, (t - 1.3) / 0.2)})`; ctx.fillRect(0, 0, 360, 220); }
+      else { const k = Math.min(1, (t - 1.7) / 0.5), sc = 0.4 + 0.6 * (1 - Math.pow(1 - k, 3)); ctx.save(); ctx.translate(180, 130); ctx.scale(sc, sc); FarmRenderer.drawBall(ctx, 0, 0, 56, p.resultId, { mood: 'happy', time: t }); ctx.restore();
+        if (t > 2.3 && $('#mergeOk').hidden) { $('#mergeTxt').textContent = `${p.result.name}が うまれた！`; $('#mergeSub').innerHTML = `${p.result.rank}ランク ・ ${p.result.profileName}<br>${p.result.desc}`; $('#mergeOk').hidden = false; PFAudio.play('win'); } }
+      if ($('#modal').hidden) return; requestAnimationFrame(anim);
+    })(t0);
+    $('#mergeOk').onclick = () => { $('#modal').hidden = true; PFGo('ranch'); render(); };
   }
 
   function afterAction(res, kind) {
@@ -115,6 +175,7 @@ window.PFRanch = (() => {
       else if (b.dataset.use) { log(F.useItem(G, b.dataset.use).msgs); render(); }
       else if (b.dataset.sell) { log(F.sellGem(G).msgs); render(); }
     });
+    $('#mergeBtn').onclick = mergeFlow;
     $('#resetBtn').onclick = () => { if (confirm('セーブデータを消して最初からやり直す？')) { G = PFStorage.reset(); logLines = []; render(); renderLog(); } };
     // 牧場のボールはゆらゆら動く
     const cv = $('#ranchCanvas');

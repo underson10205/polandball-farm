@@ -9,10 +9,11 @@
     const cv = document.createElement('canvas'); cv.width = size; cv.height = size;
     FarmRenderer.renderToCanvas(cv, id, mood || 'normal', 0.3); return cv;
   }
+  const isDiscovered = (c) => c.rank === 'G' || PFRanch.getState().discovered.includes(c.id);
   function tile(c, onClick) {
     const d = document.createElement('div'); d.className = 'tile';
     d.innerHTML = `<span class="badge" style="background:${RANK_COLORS[c.rank]}">${c.rank}</span>`;
-    d.appendChild(makeCanvas(c.id, 140)); 
+    const cvs = makeCanvas(c.id, 140); if (!isDiscovered(c)) cvs.style.filter = 'brightness(0) opacity(.3)'; d.appendChild(cvs);
     const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = c.name; d.appendChild(nm);
     d.onclick = () => onClick(c); return d;
   }
@@ -68,6 +69,7 @@
 
   function go(name) {
     if (name === 'ranch') PFRanch.render();
+    if (name === 'dex') renderDex();
     document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('show', s.id === 'screen-' + name));
     document.querySelectorAll('#nav button').forEach((b) => b.classList.toggle('on', b.dataset.screen === name));
   }

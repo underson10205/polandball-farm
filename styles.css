@@ -65,3 +65,6 @@ button.sk.pow { background:#ffb3b3; } button.sk.int { background:#b3d4ff; } butt
 button.sk small { display:block; font-size:10px; } .auto { font-weight:900; font-size:13px; align-self:center; }
 .over { position:fixed; inset:0; background:rgba(0,0,0,.5); display:flex; align-items:center; justify-content:center; z-index:30; } .over[hidden] { display:none; }
 .over .card { text-align:center; }
+
+.tile.sel { outline:5px solid #ff6b4a; background:#fff3b0; } .tile small { display:block; font-size:10px; line-height:1.3; }
+.mergeInfo { text-align:center; font-size:14px; margin:8px 0; min-height:1.4em; } #mergeBtn { display:block; margin:6px auto 12px; }

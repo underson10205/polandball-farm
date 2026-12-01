@@ -67,7 +67,7 @@
 
   function newMonster(charId, rng, opts = {}) {
     const ch = BY_ID[charId];
-    const stats = {}; STAT_KEYS.forEach((k) => { stats[k] = ch.base[k] + (opts.bonus ? (opts.bonus[k] || 0) : 0); });
+    const stats = {}; STAT_KEYS.forEach((k) => { stats[k] = Math.min(CAP, ch.base[k] + (opts.bonus ? (opts.bonus[k] || 0) : 0)); });
     return {
       uid: Date.now().toString(36) + ri(rng, 100, 999), charId, name: ch.name, week: 0,
       lifespan: ch.lifespan + ri(rng, -6, 6), stats, fatigue: 0, injured: 0,

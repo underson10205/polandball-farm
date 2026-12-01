@@ -38,7 +38,12 @@
     <div id="ranchPick">
       <p class="lead">そだてるボールをえらぼう！（Gランクからスタート）</p>
       <div id="pickGrid" class="grid"></div>
-      <h3>🎓 引退ルーム</h3><div id="retiredList"></div>
+      <h3>🎓 引退ルーム <small>(2たいえらんで がっぺい！)</small></h3>
+      <div id="retiredList" class="grid small"></div>
+      <div id="mergeInfo" class="mergeInfo"></div>
+      <button id="mergeBtn" class="big" disabled>がっぺいする！</button>
+      <h3>🏛️ 殿堂入りボックス <small>(ずっとのこる・たいせんようにつかえるよ)</small></h3>
+      <div id="hallList" class="grid small"></div>
     </div>
     <div id="ranchMain" hidden>
       <div class="ranchTop">
@@ -97,6 +102,7 @@
 <script src="js/tournament.js"></script>
 <script src="js/exploreEngine.js"></script>
 <script src="js/storage.js"></script>
+<script src="js/mergeEngine.js"></script>
 <script src="js/battleUI.js"></script>
 <script src="js/ranchUI.js"></script>
 <script src="js/main.js"></script>
