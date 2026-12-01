@@ -76,7 +76,7 @@
       return true;
     }
     if (action.type === 'push') {
-      if (B.dist > 1) return false; // 超近・近距離のみ
+      if (B.dist !== 0) return false; // 一番近い距離(超近)のみ
       f.moveDir = 0; f.moveTarget = null;
       const e = B[other(side)];
       const pct = clamp(Math.round(75 + (f.stats.pow - e.stats.def) * 0.08), 40, 95);
@@ -112,7 +112,7 @@
     // 得意な距離が別にあるならそちらへ移動（遠ざかりたいのに超近・近に張り付かれたらつきとばし！）
     if (bestAll && bestAll.range !== cur && (!usable.length || score(bestAll) > score(usable[0]) * 1.6) && rng() < 0.4 + level * 0.1) {
       const want = RANGE.indexOf(bestAll.range);
-      if (want > B.dist && B.dist <= 1 && rng() < 0.45) return { type: 'push' };
+      if (want > B.dist && B.dist === 0 && rng() < 0.45) return { type: 'push' };
       if (want !== B.dist) return { type: 'move', dir: want < B.dist ? -1 : 1 };
     }
     if (usable.length) {

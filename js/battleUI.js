@@ -50,7 +50,7 @@ window.PFBattleUI = (() => {
       const hitEl = el.querySelector('.hit');
       if (hitEl) hitEl.textContent = `命中${B.calcHitChance(f, e, s)}%`;
     });
-    document.querySelectorAll('#moveBtns button').forEach((el) => { el.disabled = !can || (el.dataset.push ? b.dist > 1 : false); });
+    document.querySelectorAll('#moveBtns button').forEach((el) => { el.disabled = !can || (el.dataset.push ? b.dist !== 0 : false); });
   }
 
   function pushEvents() {

@@ -145,8 +145,8 @@ console.log('OK: バトル・大会');
   assert.ok(B.act(pb, 'a', { type: 'push' }), '超近距離でつきとばし成功');
   assert.ok(pb.posDist >= 1.3 && pb.dist >= 1, '距離が離れる');
   assert.ok(pb.b.busy >= 1.0, '相手が少しの間ひるむ');
-  pb.a.busy = 0; pb.posDist = 2; pb.dist = 2;
-  assert.strictEqual(B.act(pb, 'a', { type: 'push' }), false, '中・遠距離ではつきとばし不可');
+  pb.a.busy = 0; pb.posDist = 1; pb.dist = 1;
+  assert.strictEqual(B.act(pb, 'a', { type: 'push' }), false, '近距離以上ではつきとばし不可(超近のみ)');
 }
 // 11) 初期ガッツ50 & 近づく方が下がるより速い
 {
