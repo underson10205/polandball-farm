@@ -71,8 +71,15 @@
     if (name === 'ranch') PFRanch.render();
     if (name === 'dex') renderDex();
     if (name === 'versus' && !PFNet.isConnected()) PFVersus.renderPick();
+    if (name !== 'battle') PFAudio.playBgm(name === 'title' ? 'title' : name === 'ranch' ? 'ranch' : 'dex');
     document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('show', s.id === 'screen-' + name));
     document.querySelectorAll('#nav button').forEach((b) => b.classList.toggle('on', b.dataset.screen === name));
+  }
+  const bgmBtn = $('#bgmBtn');
+  if (bgmBtn) {
+    const syncBgmBtn = () => { bgmBtn.textContent = PFAudio.isMuted() ? '🔇 おとOFF' : '🔊 おとON'; };
+    syncBgmBtn();
+    bgmBtn.onclick = () => { PFAudio.toggleMute(); syncBgmBtn(); };
   }
   window.PFGo = go;
   document.querySelectorAll('#nav button').forEach((b) => { b.onclick = () => go(b.dataset.screen); });

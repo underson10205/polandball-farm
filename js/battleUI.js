@@ -11,7 +11,9 @@ window.PFBattleUI = (() => {
     st = Object.assign({ intro: 1.4, texts: [], anims: [], shake: 0, lastDist: -1, ended: false, time: 0, snapAcc: 0, pendingEv: [], net: null, me: 'a', banner: null }, s);
     $('#battleTitle').textContent = st.title || 'バトル';
     $('#autoToggle').checked = false; $('#autoLabel').hidden = !!st.net; $('#battleOver').hidden = true;
-    PFGo('battle'); buildCommands(true); cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(loop);
+    PFGo('battle');
+    PFAudio.playBgm((st.net || /決勝|S級|A級/.test(st.title || '')) ? 'battle_boss' : 'battle');
+    buildCommands(true); cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(loop);
   }
   function start(opts) {
     begin({ title: opts.title, onEnd: opts.onEnd, b: B.createBattle({ a: opts.player, b: opts.enemy, ai: { a: null, b: opts.enemy.ai || 2 } }) });
@@ -73,7 +75,7 @@ window.PFBattleUI = (() => {
     const won = b.winner === st.me;
     $('#battleOverText').textContent = b.winner === 'draw' ? 'ひきわけ…' : (b.reason === 'lost' ? 'あいてがいなくなっちゃった…' : (won ? '🎉 しょうり！' : '😢 まけちゃった…'));
     $('#battleOverSub').textContent = b.reason === 'lost' ? 'つうしんがきれたよ' : (b.reason === 'ko' ? 'KO！' : 'タイムアップ！') + `  のこりHP ${b[st.me].hp} vs ${b[st.me === 'a' ? 'b' : 'a'].hp}`;
-    $('#battleOver').hidden = false; PFAudio.play(won ? 'win' : 'lose');
+    $('#battleOver').hidden = false; if (won) PFAudio.playBgm('victory', false); PFAudio.play(won ? 'win' : 'lose');
     $('#battleOverBtn').onclick = () => { $('#battleOver').hidden = true; st.onEnd(won); };
   }
 
