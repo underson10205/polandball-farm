@@ -148,91 +148,195 @@ window.PFRanch = (() => {
     }
   }
 
-  // ① トレーニング・休養のアニメーション描画 (#ranchCanvas)
+  // ① 全10種トレーニング＋休養の完全個別アニメーション描画 (#ranchCanvas)
   function drawTrainAnim(cv, charId, anim, now) {
     const ctx = cv.getContext('2d'), W = cv.width, H = cv.height;
     const elapsed = (now - anim.start) / 1000;
     const p = Math.min(1, elapsed / (anim.dur / 1000));
     const t = elapsed;
     ctx.clearRect(0, 0, W, H);
-    // 背景
+
+    // 種目ごとの背景
     const bg = ctx.createLinearGradient(0, 0, 0, H);
-    bg.addColorStop(0, anim.id === 'rest' ? '#c8e6ff' : '#a8e4ff');
-    bg.addColorStop(0.68, '#eef9ff'); bg.addColorStop(0.68, '#8bd168'); bg.addColorStop(1, '#5ca844');
+    if (anim.id === 'h_int') { bg.addColorStop(0, '#141b3d'); bg.addColorStop(1, '#2b3a7a'); }
+    else if (anim.id === 'h_def') { bg.addColorStop(0, '#62b6cb'); bg.addColorStop(1, '#1b4965'); }
+    else if (anim.id === 'h_pow') { bg.addColorStop(0, '#ffe0b2'); bg.addColorStop(0.68, '#ffcc80'); bg.addColorStop(0.68, '#8d6e63'); bg.addColorStop(1, '#5d4037'); }
+    else if (anim.id === 'rest') { bg.addColorStop(0, '#2c3e6b'); bg.addColorStop(0.68, '#536ea8'); bg.addColorStop(0.68, '#4a7c59'); bg.addColorStop(1, '#2f5233'); }
+    else { bg.addColorStop(0, '#a8e4ff'); bg.addColorStop(0.68, '#eef9ff'); bg.addColorStop(0.68, '#8bd168'); bg.addColorStop(1, '#5ca844'); }
     ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
 
-    const cx = W / 2, cy = H * 0.64, r = 46;
+    const cx = W / 2, cy = H * 0.65, r = 42;
     const fail = anim.kind === 'fail' || anim.kind === 'injury';
     const great = anim.kind === 'great';
-    const mood = fail && p > 0.55 ? 'hurt' : great && p > 0.55 ? 'happy' : 'normal';
-    let bx = cx, by = cy, rot = 0, moving = true;
+    const mood = fail && p > 0.6 ? 'hurt' : great && p > 0.6 ? 'happy' : 'normal';
+    let bx = cx, by = cy, rot = 0, moving = true, postDraw = null;
 
     if (anim.id === 'run') {
-      // スピード線＆ダッシュ
-      ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 3;
-      for (let i = 0; i < 6; i++) {
-        const lx = ((W - (t * 360 + i * 55)) % (W + 40)) - 20, ly = 40 + i * 26;
-        ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx + 34, ly); ctx.stroke();
+      // 1) 走り込み: 流れるトラック＆木＋全力ダッシュ＆汗
+      ctx.fillStyle = '#d97757'; ctx.fillRect(0, H * 0.72, W, H * 0.28);
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+      for (let i = 0; i < 5; i++) {
+        const lx = W - ((t * 320 + i * 65) % (W + 60));
+        ctx.beginPath(); ctx.moveTo(lx, H * 0.84); ctx.lineTo(lx + 32, H * 0.84); ctx.stroke();
       }
-      bx = cx + Math.sin(t * 14) * 14;
-      by = cy - Math.abs(Math.sin(t * 16)) * 18;
-    } else if (anim.id === 'dumbbell' || anim.id === 'h_pow') {
-      const lift = Math.abs(Math.sin(t * 8));
-      by = cy + (1 - lift) * 6;
-      const item = anim.id === 'h_pow' ? '🪨' : '🏋️';
-      ctx.font = '38px system-ui, "Noto Color Emoji", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(item, cx, cy - 58 - lift * 22);
-    } else if (anim.id === 'study' || anim.id === 'h_int') {
+      ctx.font = '26px system-ui, "Noto Color Emoji", sans-serif';
+      for (let i = 0; i < 3; i++) { const tx = W - ((t * 160 + i * 95) % (W + 50)); ctx.fillText('🌲', tx, H * 0.66); }
+      bx = cx - 10 + Math.sin(t * 14) * 8; by = cy - Math.abs(Math.sin(t * 18)) * 16; rot = 0.12;
+      postDraw = () => {
+        ctx.fillStyle = '#4cc9f0';
+        for (let i = 0; i < 3; i++) { const sp = (t * 3 + i * 0.33) % 1; ctx.beginPath(); ctx.arc(bx - 30 - sp * 40, by - 15 + sp * 20, 4 * (1 - sp), 0, Math.PI * 2); ctx.fill(); }
+      };
+    } else if (anim.id === 'dumbbell') {
+      // 2) ダンベル: 両手に手描きダンベルで左右交互アームカール筋トレ！
       moving = false;
-      ctx.font = '28px system-ui, "Noto Color Emoji", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText('📖', cx, cy + 48);
-      for (let i = 0; i < 3; i++) {
-        const a = t * 4 + i * (Math.PI * 2 / 3);
-        ctx.fillText(i === 0 ? '💡' : '✨', cx + Math.cos(a) * 62, cy - 18 + Math.sin(a) * 28);
-      }
+      const curlL = Math.abs(Math.sin(t * 9)), curlR = Math.abs(Math.cos(t * 9));
+      by = cy + (curlL + curlR) * 2;
+      const drawDB = (x, y) => {
+        ctx.save(); ctx.translate(x, y); ctx.strokeStyle = '#222'; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(14, 0); ctx.stroke();
+        ctx.fillStyle = '#333'; ctx.beginPath(); ctx.arc(-14, 0, 8, 0, Math.PI * 2); ctx.arc(14, 0, 8, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      };
+      postDraw = () => {
+        drawDB(bx - 48, by + 6 - curlL * 36);
+        drawDB(bx + 48, by + 6 - curlR * 36);
+        ctx.fillStyle = '#4cc9f0'; ctx.beginPath(); ctx.arc(bx + 30, by - 36 - (t * 20 % 14), 3.5, 0, Math.PI * 2); ctx.fill();
+      };
+    } else if (anim.id === 'h_pow') {
+      // 3) ちから特訓: 特大バーベルを頭上にググッと持ち上げてプルプル震えるガチ筋トレ！
+      moving = false;
+      const lift = Math.min(1, Math.sin(Math.min(1, p * 1.25) * Math.PI * 0.5));
+      const shake = lift > 0.7 ? Math.sin(t * 55) * 2.8 : 0;
+      bx = cx + shake; by = cy + 6 - lift * 6;
+      // 赤いパワーオーラ
+      ctx.strokeStyle = `rgba(255, 70, 30, ${0.3 + lift * 0.5})`; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(cx, cy, r + 10 + Math.sin(t * 20) * 6, 0, Math.PI * 2); ctx.stroke();
+      postDraw = () => {
+        const barY = by - 24 - lift * 44;
+        ctx.save(); ctx.translate(bx, barY);
+        ctx.strokeStyle = '#cfd8dc'; ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.moveTo(-78, 0); ctx.lineTo(78, 0); ctx.stroke();
+        // 左右3枚ずつの重りプレート
+        [-1, 1].forEach((s) => {
+          [[52, 24, 8], [62, 20, 7], [71, 15, 6]].forEach(([px, ph, pw]) => {
+            ctx.fillStyle = '#263238'; ctx.strokeStyle = '#ff5252'; ctx.lineWidth = 2;
+            ctx.fillRect(s * px - pw / 2, -ph, pw, ph * 2); ctx.strokeRect(s * px - pw / 2, -ph, pw, ph * 2);
+          });
+        });
+        ctx.restore();
+        // 気合いの汗＆炎
+        ctx.font = '18px system-ui, "Noto Color Emoji", sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('🔥', bx - 52, by + 26); ctx.fillText('🔥', bx + 52, by + 26);
+        if (lift > 0.75) ctx.fillText('💢', bx + 38, by - 30);
+      };
+    } else if (anim.id === 'study') {
+      // 4) れきし勉強: 黒板＆机と開いた本＋ひらめき電球
+      moving = false; by = cy + 4;
+      ctx.fillStyle = '#1b5e20'; ctx.strokeStyle = '#8d6e63'; ctx.lineWidth = 4;
+      ctx.fillRect(24, 40, W - 48, 52); ctx.strokeRect(24, 40, W - 48, 52);
+      ctx.fillStyle = '#fff'; ctx.font = '700 13px monospace'; ctx.textAlign = 'center';
+      ctx.fillText('1600  1789  1945  HISTORY!', cx, 70);
+      postDraw = () => {
+        ctx.fillStyle = '#d7ccc8'; ctx.fillRect(cx - 56, cy + 32, 112, 14);
+        ctx.font = '28px system-ui, "Noto Color Emoji", sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('📖', cx, cy + 30);
+        if (Math.sin(t * 8) > 0) ctx.fillText('💡', cx + 44, cy - 36);
+      };
+    } else if (anim.id === 'h_int') {
+      // 5) かしこさ特訓: 宇宙サイバー空間で数式リング＆地球儀高速回転！
+      moving = false; by = cy - 10 + Math.sin(t * 5) * 8;
+      ctx.strokeStyle = 'rgba(77, 240, 255, 0.7)'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(cx, by, 78, 24, t * 2, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255, 225, 74, 0.7)';
+      ctx.beginPath(); ctx.ellipse(cx, by, 78, 24, -t * 2, 0, Math.PI * 2); ctx.stroke();
+      postDraw = () => {
+        const syms = ['🧠', '⚙️', '🌐', '📐'];
+        ctx.font = '22px system-ui, "Noto Color Emoji", sans-serif'; ctx.textAlign = 'center';
+        syms.forEach((em, i) => { const a = t * 4.5 + i * Math.PI / 2; ctx.fillText(em, cx + Math.cos(a) * 68, by + Math.sin(a) * 44); });
+      };
     } else if (anim.id === 'target') {
-      bx = cx - 44; moving = false;
-      ctx.font = '38px system-ui, "Noto Color Emoji", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText('🎯', W - 38, cy - 8);
-      const ap = (t * 2.2) % 1;
-      const ax = bx + 26 + (W - 38 - (bx + 26)) * ap;
-      ctx.fillStyle = '#ff595e'; ctx.beginPath(); ctx.arc(ax, cy - 8, 6, 0, Math.PI * 2); ctx.fill();
-    } else if (anim.id === 'hop' || anim.id === 'h_spd') {
-      bx = cx + Math.sin(t * 15) * 52;
-      by = cy - Math.abs(Math.cos(t * 15)) * 26;
-      // 残像ライン
-      ctx.strokeStyle = 'rgba(255,220,60,0.65)'; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.moveTo(cx - 52, cy); ctx.lineTo(cx + 52, cy); ctx.stroke();
-    } else if (anim.id === 'log' || anim.id === 'h_def') {
-      const lp = (t * 1.9) % 1;
-      const lx = W - 10 - lp * (W / 2 - 20);
-      ctx.font = '34px system-ui, "Noto Color Emoji", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText('🪵', lx, cy - 4);
-      bx = cx - (lp > 0.8 ? 10 : 0);
-    } else if (anim.id === 'rest') {
+      // 6) まとあて: 上下に動く赤白同心円の的へ3連射ダーツ！
+      moving = false; bx = 54; by = cy;
+      const ty = cy - 16 + Math.sin(t * 5) * 28, tx = W - 40;
+      [28, 20, 12, 5].forEach((rr, i) => { ctx.fillStyle = i % 2 ? '#fff' : '#e63946'; ctx.beginPath(); ctx.arc(tx, ty, rr, 0, Math.PI * 2); ctx.fill(); });
+      const sp = (t * 2.6) % 1;
+      const ax = bx + 32 + (tx - bx - 32) * sp;
+      ctx.strokeStyle = '#ffca3a'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(ax - 16, ty); ctx.lineTo(ax, ty); ctx.stroke();
+      if (sp > 0.85) { ctx.strokeStyle = '#ffe14a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(tx, ty, 14 + (sp - 0.85) * 90, 0, Math.PI * 2); ctx.stroke(); }
+    } else if (anim.id === 'hop') {
+      // 7) 反復よことび: 3本の白線ラインを高速サイドステップ＆残像
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
+      [cx - 56, cx, cx + 56].forEach((lx) => { ctx.beginPath(); ctx.moveTo(lx, H * 0.68); ctx.lineTo(lx, H - 8); ctx.stroke(); });
+      bx = cx + Math.sin(t * 14) * 56; by = cy - Math.abs(Math.cos(t * 14)) * 24;
+      ctx.fillStyle = 'rgba(255,255,255,0.45)';
+      ctx.beginPath(); ctx.arc(cx + Math.sin(t * 14 - 0.35) * 56, cy - 10, r * 0.7, 0, Math.PI * 2); ctx.fill();
+    } else if (anim.id === 'h_spd') {
+      // 8) かいひ特訓: 降ってくる障害物を左右＆ジャンプで華麗に連続回避！
+      bx = cx + Math.sin(t * 9) * 58; by = cy - Math.abs(Math.sin(t * 12)) * 22;
+      postDraw = () => {
+        ctx.font = '26px system-ui, "Noto Color Emoji", sans-serif'; ctx.textAlign = 'center';
+        for (let i = 0; i < 4; i++) {
+          const fp = (t * 1.8 + i * 0.27) % 1;
+          const fx = 34 + i * 50, fy = 20 + fp * (H - 35);
+          ctx.fillText(i % 2 ? '☄️' : '⚡', fx, fy);
+        }
+      };
+    } else if (anim.id === 'log') {
+      // 9) 丸太うけ: 年輪付き丸太を正面からガシッと受け止め！
       moving = false;
-      ctx.font = '26px system-ui, "Noto Color Emoji", sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('💤', cx + 38, cy - 44 - (t * 25) % 24);
+      const lp = (t * 2.0) % 1;
+      const hit = lp > 0.72;
+      bx = cx - 26 - (hit ? 10 : 0);
+      postDraw = () => {
+        const lx = W - 10 - Math.min(0.75, lp) * (W - bx - 48);
+        ctx.fillStyle = '#8d5524'; ctx.strokeStyle = '#3e2723'; ctx.lineWidth = 3;
+        ctx.fillRect(lx, cy - 18, 66, 36); ctx.strokeRect(lx, cy - 18, 66, 36);
+        ctx.fillStyle = '#d7a86e'; ctx.beginPath(); ctx.ellipse(lx, cy, 8, 18, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        if (hit) { ctx.strokeStyle = '#ffca3a'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(bx + r, cy, 18 + (lp - 0.72) * 80, 0, Math.PI * 2); ctx.stroke(); }
+      };
+    } else if (anim.id === 'h_def') {
+      // 10) じょうぶ特訓: 滝行！ドバババと落ちる青い滝の下で岩に座って耐える！
+      moving = false; bx = cx + Math.sin(t * 40) * 1.8; by = cy - 4;
+      // 滝の水柱
+      ctx.fillStyle = 'rgba(180, 235, 255, 0.78)'; ctx.fillRect(cx - 46, 0, 92, H);
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
+      for (let i = 0; i < 6; i++) {
+        const wy = (t * 280 + i * 44) % H;
+        ctx.beginPath(); ctx.moveTo(cx - 34 + i * 14, wy); ctx.lineTo(cx - 34 + i * 14, wy + 24); ctx.stroke();
+      }
+      // 岩
+      ctx.fillStyle = '#607d8b'; ctx.beginPath(); ctx.ellipse(cx, cy + 44, 58, 20, 0, 0, Math.PI * 2); ctx.fill();
+      postDraw = () => {
+        ctx.fillStyle = 'rgba(255,255,255,0.85)';
+        for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI + Math.sin(t * 14 + i) * 0.2; ctx.beginPath(); ctx.arc(cx + Math.cos(a) * 44, cy - 34 - Math.abs(Math.sin(t * 12 + i)) * 12, 5, 0, Math.PI * 2); ctx.fill(); }
+      };
+    } else if (anim.id === 'rest') {
+      // 休養: 星空の下でスヤスヤ昼寝
+      moving = false; by = cy + 10;
+      ctx.fillStyle = '#fff59d';
+      [[34, 48], [176, 42], [140, 62], [62, 66]].forEach(([sx, sy]) => { ctx.beginPath(); ctx.arc(sx, sy, 2.5, 0, Math.PI * 2); ctx.fill(); });
+      postDraw = () => {
+        ctx.font = '26px system-ui, "Noto Color Emoji", sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('💤', cx + 38, cy - 34 - (t * 24) % 24);
+      };
     }
 
-    if (fail && p > 0.55) { rot = 0.55; by += 10; }
+    if (fail && p > 0.6) { rot = 0.65; by += 10; }
     ctx.save(); ctx.translate(bx, by); if (rot) ctx.rotate(rot);
     FarmRenderer.drawBall(ctx, 0, 0, r, charId, { mood, time: t, moving });
     ctx.restore();
+    if (postDraw) postDraw();
 
-    // 大成功キラキラ or 結果ラベル
-    if (great && p > 0.35) {
-      ctx.font = '22px system-ui, "Noto Color Emoji", sans-serif'; ctx.textAlign = 'center';
-      for (let i = 0; i < 6; i++) {
-        const a = t * 5 + i * Math.PI / 3;
-        ctx.fillText('✨', cx + Math.cos(a) * 72, cy - 10 + Math.sin(a) * 58);
-      }
+    if (great && p > 0.4) {
+      ctx.font = '20px system-ui, "Noto Color Emoji", sans-serif'; ctx.textAlign = 'center';
+      for (let i = 0; i < 6; i++) { const a = t * 5 + i * Math.PI / 3; ctx.fillText('✨', cx + Math.cos(a) * 74, cy - 10 + Math.sin(a) * 56); }
     }
     if (anim.label) {
       ctx.fillStyle = fail ? 'rgba(210,30,30,0.88)' : great ? 'rgba(230,130,0,0.92)' : 'rgba(26,29,38,0.82)';
-      ctx.beginPath(); ctx.roundRect(10, 8, W - 20, 26, 12); ctx.fill();
-      ctx.fillStyle = '#fff'; ctx.font = '900 12px system-ui, sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(anim.label, W / 2, 25);
+      ctx.beginPath(); ctx.roundRect(8, 6, W - 16, 26, 12); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = '900 11px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(anim.label, W / 2, 23);
     }
   }
 
@@ -525,7 +629,7 @@ window.PFRanch = (() => {
     $('#screen-ranch').addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b || b.disabled || !G.ranch) return;
       if (b.id === 'skillSetBtn') { skillSetModal(); return; }
-      if (b.dataset.t) { const r = F.doTrain(G, b.dataset.t, rng); if (r.ok) trainAnim = { id: b.dataset.t, kind: r.kind, start: performance.now(), dur: 1150, label: r.msgs[0] }; afterAction(r, r.kind); }
+      if (b.dataset.t) { const r = F.doTrain(G, b.dataset.t, rng); if (r.ok) trainAnim = { id: b.dataset.t, kind: r.kind, start: performance.now(), dur: 1450, label: r.msgs[0] }; afterAction(r, r.kind); }
       else if (b.dataset.cup) { if (confirm('大会に出る？ (3かいせんかちぬき・おわると1しゅうたつ)')) cupFlow(+b.dataset.cup); }
       else if (b.dataset.act === 'rest') { const r = F.doRest(G, rng); if (r.ok) trainAnim = { id: 'rest', kind: 'normal', start: performance.now(), dur: 1000, label: 'ゆっくりやすんだよ 💤' }; afterAction(r); }
       else if (b.dataset.act === 'explore') exploreFlow();
