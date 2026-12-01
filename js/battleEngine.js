@@ -1,12 +1,12 @@
-// MF2風 3距離リアルタイムバトルエンジン (純粋ロジック / dt刻みで進行 / rng注入でテスト可能)
-// 距離: 0=近 1=中 2=遠。両者で共有。技は決まった距離でしか出せない。
+// MF2風 4距離リアルタイムバトルエンジン (純粋ロジック / dt刻みで進行 / rng注入でテスト可能)
+// 距離: 0=超近 1=近 2=中 3=遠。posDist (0.0〜3.0) を連続値で持ち、ゆっくり移動する。
 (function (root) {
   const isNode = typeof module !== 'undefined' && module.exports;
   const Chars = isNode ? require('./data/characters.js') : root.PFChars;
   const Skills = isNode ? require('./data/skills.js') : root.PFSkills;
-  const RANGE = ['near', 'mid', 'far'];
-  const RANGE_NAMES = { near: '近', mid: '中', far: '遠' };
-  const GUTS_REGEN = { fast: 4.5, normal: 3.5, slow: 2.7 };
+  const RANGE = ['close', 'near', 'mid', 'far'];
+  const RANGE_NAMES = { close: '超近', near: '近', mid: '中', far: '遠' };
+  const MAX_DIST = RANGE.length - 1;
   const GUTS_MAX = 99;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -18,14 +18,19 @@
     const skills = (spec.skills || []).map((id) => Skills.BY_ID[id]).filter(Boolean);
     return {
       name: spec.name || ch.name, charId: spec.charId, stats, skills, maxHp: stats.lif, hp: stats.lif,
-      guts: spec.guts == null ? 30 : spec.guts, busy: 0, gutsRate: GUTS_REGEN[ch.gutsRate] || 3.5, moodT: 0, mood: 'normal',
+      guts: spec.guts == null ? 30 : spec.guts, busy: 0,
+      gutsRate: ch.gutsSpeed || 3.6, // キャラ固有のガッツ回復速度(鍛えられない)
+      moveSpeed: 0.72 + (stats.spd / 999) * 0.42, // 1段階あたり約0.9〜1.4秒かけてゆっくり移動
+      moveDir: 0, moveTarget: null,
+      moodT: 0, mood: 'normal',
     };
   }
 
   // ai: {a: null|1|2|3, b: null|1|2|3} (null=手動操作)
   function createBattle(opts) {
+    const startDist = opts.startDist == null ? 1 : clamp(opts.startDist, 0, MAX_DIST);
     return {
-      t: 0, limit: opts.limit || 60, dist: opts.startDist == null ? 1 : opts.startDist, rng: opts.rng || Math.random,
+      t: 0, limit: opts.limit || 60, dist: startDist, posDist: startDist, rng: opts.rng || Math.random,
       a: makeFighter(opts.a), b: makeFighter(opts.b), ai: { a: null, b: 2, ...(opts.ai || {}) },
       aiTimer: { a: 1.0, b: 1.2 }, events: [], over: false, winner: null,
     };
@@ -51,7 +56,10 @@
     const crit = rng() < 0.05 + f.stats.ski / (f.stats.ski + 300) * 0.1;
     if (crit) dmg *= 1.5;
     dmg = Math.max(1, Math.round(dmg)); e.hp = Math.max(0, e.hp - dmg); e.mood = 'hurt'; e.moodT = 0.7;
-    if (sk.knockback) B.dist = Math.min(2, B.dist + 1);
+    if (sk.knockback) {
+      B.posDist = Math.min(MAX_DIST, B.posDist + 1); B.dist = Math.round(B.posDist);
+      e.moveDir = 0; e.moveTarget = null;
+    }
     if (sk.gutsDown) e.guts = Math.max(0, e.guts - sk.gutsDown);
     return { type: crit ? 'crit' : 'hit', side, skill: sk, dmg, hitPct };
   }
@@ -60,12 +68,17 @@
   function act(B, side, action) {
     const f = B[side]; if (B.over || !action || f.busy > 0) return false;
     if (action.type === 'move') {
-      const nd = clamp(B.dist + action.dir, 0, 2); if (nd === B.dist) return false;
-      B.dist = nd; f.busy = 0.85; B.events.push({ type: 'move', side, dist: nd }); return true;
+      const dir = action.dir < 0 ? -1 : 1;
+      const target = dir < 0 ? Math.max(0, Math.ceil(B.posDist - 0.05) - 1) : Math.min(MAX_DIST, Math.floor(B.posDist + 0.05) + 1);
+      if (Math.abs(target - B.posDist) < 0.01) return false;
+      f.moveDir = dir; f.moveTarget = target;
+      B.events.push({ type: 'move', side, dist: target });
+      return true;
     }
     if (action.type === 'skill') {
       const sk = f.skills.find((s) => s.id === action.id);
       if (!sk || f.guts < sk.guts || sk.range !== RANGE[B.dist]) return false;
+      f.moveDir = 0; f.moveTarget = null; // 技を出したら移動を止める
       const preGuts = f.guts;
       f.guts -= sk.guts; f.busy = 1.35 + sk.guts / 35;
       const ev = resolveSkill(B, side, sk, preGuts); ev.t = B.t; B.events.push(ev); return true;
@@ -107,14 +120,29 @@
   function step(B, dt) {
     if (B.over) return;
     B.t += dt;
+    // ゆっくり移動の更新
     ['a', 'b'].forEach((s) => {
-      const f = B[s]; f.busy = Math.max(0, f.busy - dt); f.guts = Math.min(GUTS_MAX, f.guts + f.gutsRate * dt);
+      const f = B[s];
+      f.busy = Math.max(0, f.busy - dt);
+      f.guts = Math.min(GUTS_MAX, f.guts + f.gutsRate * dt);
       f.moodT = Math.max(0, f.moodT - dt); if (f.moodT === 0) f.mood = 'normal';
+      if (f.busy <= 0 && f.moveDir !== 0 && f.moveTarget != null) {
+        const delta = f.moveDir * f.moveSpeed * dt;
+        const next = B.posDist + delta;
+        if ((f.moveDir < 0 && next <= f.moveTarget) || (f.moveDir > 0 && next >= f.moveTarget)) {
+          B.posDist = f.moveTarget; f.moveDir = 0; f.moveTarget = null;
+        } else {
+          B.posDist = clamp(next, 0, MAX_DIST);
+        }
+      }
     });
+    B.posDist = clamp(B.posDist, 0, MAX_DIST);
+    B.dist = Math.round(B.posDist);
+
     ['a', 'b'].forEach((s) => {
       const lv = B.ai[s]; if (!lv) return;
       B.aiTimer[s] -= dt;
-      if (B.aiTimer[s] <= 0 && B[s].busy <= 0) {
+      if (B.aiTimer[s] <= 0 && B[s].busy <= 0 && B[s].moveDir === 0) {
         act(B, s, aiDecide(B, s, lv));
         B.aiTimer[s] = (1.45 - lv * 0.18) + B.rng() * 0.45;
       }
@@ -130,7 +158,6 @@
 
   function simulate(B, dt = 0.1) { let n = 0; while (!B.over && n++ < 100000) step(B, dt); return B; }
 
-
   // ---- 通信対戦用: 受信ファイターの検証 / スナップショット同期 (ホスト権威型) ----
   function sanitizeSpec(spec) {
     if (!spec || typeof spec !== 'object' || !Chars.BY_ID[spec.charId]) return null;
@@ -142,15 +169,16 @@
   }
   const slimEvent = (e) => ({ type: e.type, side: e.side, skillId: e.skill && e.skill.id, dmg: e.dmg, dist: e.dist, winner: e.winner, reason: e.reason });
   function snapshot(B, events) {
-    const f = (x) => ({ hp: x.hp, guts: Math.round(x.guts * 10) / 10, busy: Math.round(x.busy * 100) / 100, mood: x.mood, moodT: x.moodT });
-    return { t: Math.round(B.t * 100) / 100, dist: B.dist, a: f(B.a), b: f(B.b), over: B.over, winner: B.winner, reason: B.reason, ev: (events || []).map(slimEvent) };
+    const f = (x) => ({ hp: x.hp, guts: Math.round(x.guts * 10) / 10, busy: Math.round(x.busy * 100) / 100, moveDir: x.moveDir, mood: x.mood, moodT: x.moodT });
+    return { t: Math.round(B.t * 100) / 100, dist: B.dist, posDist: Math.round(B.posDist * 1000) / 1000, a: f(B.a), b: f(B.b), over: B.over, winner: B.winner, reason: B.reason, ev: (events || []).map(slimEvent) };
   }
   function applySnapshot(B, snap) {
-    B.t = snap.t; B.dist = snap.dist; Object.assign(B.a, snap.a); Object.assign(B.b, snap.b);
+    B.t = snap.t; B.dist = snap.dist; B.posDist = snap.posDist != null ? snap.posDist : snap.dist;
+    Object.assign(B.a, snap.a); Object.assign(B.b, snap.b);
     snap.ev.forEach((e) => { B.events.push({ ...e, skill: e.skillId ? Skills.BY_ID[e.skillId] : undefined }); });
     if (snap.over && !B.over) { B.over = true; B.winner = snap.winner; B.reason = snap.reason; }
   }
 
-  const api = { sanitizeSpec, snapshot, applySnapshot, calcHitChance, RANGE, RANGE_NAMES, GUTS_MAX, makeFighter, createBattle, act, step, simulate, aiDecide };
+  const api = { sanitizeSpec, snapshot, applySnapshot, calcHitChance, RANGE, RANGE_NAMES, MAX_DIST, GUTS_MAX, makeFighter, createBattle, act, step, simulate, aiDecide };
   if (isNode) module.exports = api; else root.PFBattle = api;
 })(typeof window !== 'undefined' ? window : globalThis);

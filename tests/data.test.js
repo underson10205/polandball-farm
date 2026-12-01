@@ -40,5 +40,5 @@ assert.strictEqual(have.size, 48, `到達不可: ${CHARACTERS.filter((c) => !hav
 
 // 技
 assert.strictEqual(new Set(SKILLS.map((s) => s.id)).size, SKILLS.length);
-SKILLS.forEach((s) => assert.ok(['pow', 'int'].includes(s.type) && ['near', 'mid', 'far'].includes(s.range)));
+SKILLS.forEach((s) => assert.ok(['pow', 'int'].includes(s.type) && ['close', 'near', 'mid', 'far'].includes(s.range)));
 console.log('OK: 48体 / 36レシピ / 全キャラ到達可能 / 技', SKILLS.length);

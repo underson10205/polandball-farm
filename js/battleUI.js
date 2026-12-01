@@ -225,7 +225,7 @@ window.PFBattleUI = (() => {
     const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#9fdcff'); g.addColorStop(0.65, '#e8f8ff'); g.addColorStop(0.65, '#8fd16a'); g.addColorStop(1, '#5fae48');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     ctx.save(); if (st.shake > 0) ctx.translate((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 6);
-    const gap = [120, 270, 430][b.dist], cx = W / 2, y = H * 0.68, r = 52;
+    const gap = 104 + (b.posDist != null ? b.posDist : b.dist) * 116, cx = W / 2, y = H * 0.68, r = 52;
     const other = st.me === 'a' ? 'b' : 'a';
     const pos = { [st.me]: cx - gap / 2, [other]: cx + gap / 2 };
 
@@ -239,7 +239,7 @@ window.PFBattleUI = (() => {
       ctx.save();
       ctx.translate(pos[s] + tr.dx, y + tr.dy);
       if (tr.rot) ctx.rotate(tr.rot);
-      FarmRenderer.drawBall(ctx, 0, 0, r, f.charId, { mood, time: t, moving: f.busy > 0.2, hitFlash: tr.flash });
+      FarmRenderer.drawBall(ctx, 0, 0, r, f.charId, { mood, time: t, moving: f.moveDir !== 0 || f.busy > 0.2, hitFlash: tr.flash });
       ctx.restore();
     });
 
@@ -280,7 +280,7 @@ window.PFBattleUI = (() => {
     };
     side(st.me, '#hudA'); side(other, '#hudB');
     $('#battleTimer').textContent = Math.max(0, Math.ceil(b.limit - b.t));
-    $('#distLabel').textContent = `きょり：${B.RANGE_NAMES[B.RANGE[b.dist]]}`;
+    $('#distLabel').textContent = `きょり：${B.RANGE_NAMES[B.RANGE[b.dist]]} ` + ['①','②','③','④'].map((n, i) => i === b.dist ? '●' : '○').join('');
   }
 
   function loop(now) {
@@ -307,5 +307,36 @@ window.PFBattleUI = (() => {
     $('#skillBtns').addEventListener('click', (e) => { const b = e.target.closest('[data-sk]'); if (b && st) act({ type: 'skill', id: b.dataset.sk }); });
     document.addEventListener('keydown', (e) => { if (!st || $('#screen-battle').hidden) return; if (e.key === 'ArrowLeft') act({ type: 'move', dir: -1 }); if (e.key === 'ArrowRight') act({ type: 'move', dir: 1 }); const n = +e.key; if (n >= 1 && n <= 9) { const el = document.querySelectorAll('#skillBtns [data-sk]')[n - 1]; if (el) el.click(); } });
   }
-  return { init, start, startNet, remoteInput, remoteState, remoteLost, _act: act, _state: () => st };
+
+  // ③ 戦闘前に自分と相手のステータス・ガッツ回復・技を確認するモーダル
+  function previewAndStart(opts) {
+    const chA = PFChars.BY_ID[opts.player.charId], chB = PFChars.BY_ID[opts.enemy.charId];
+    const renderSide = (spec, ch, label) => {
+      const skHtml = (spec.skills || []).map((id) => {
+        const sk = PFSkills.BY_ID[id];
+        return sk ? `<span class="chip ${sk.type}">${sk.name}<small>(${B.RANGE_NAMES[sk.range]})</small></span>` : '';
+      }).join('');
+      const stHtml = PFChars.STAT_KEYS.map((k) => `<div class="pstat"><span>${PFChars.STAT_NAMES[k]}</span><b>${spec.stats[k]}</b></div>`).join('');
+      return `<div class="preCol">
+        <div class="preLabel">${label}</div>
+        <canvas class="preCv" data-cid="${spec.charId}" width="110" height="110"></canvas>
+        <div class="preName">${spec.name || ch.name} <span class="rk" style="background:${PFChars.RANK_COLORS[ch.rank]}">${ch.rank}</span></div>
+        <div class="preGuts">⚡ガッツ回復: <b>${ch.gutsSpeed.toFixed(1)}/秒</b> (${ch.gutsSpeedLabel})</div>
+        ${stHtml}
+        <div class="preSkills">${skHtml}</div>
+      </div>`;
+    };
+    $('#modalCard').innerHTML = `<h2 style="text-align:center">⚔️ ${opts.title || 'たいせん'}</h2>
+      <div class="preGrid">${renderSide(opts.player, chA, 'あなた')}${renderSide(opts.enemy, chB, 'あいて')}</div>
+      <div style="display:flex;gap:8px;justify-content:center;margin-top:10px">
+        <button id="preFightBtn" class="big" style="flex:1">たたかう！</button>
+        ${opts.onCancel ? '<button id="preCancelBtn" class="close" style="margin:0">やめる</button>' : ''}
+      </div>`;
+    $('#modalCard').querySelectorAll('.preCv').forEach((cv) => FarmRenderer.renderToCanvas(cv, cv.dataset.cid, 'normal', 0.3));
+    $('#modal').hidden = false;
+    $('#preFightBtn').onclick = () => { $('#modal').hidden = true; start(opts); };
+    if (opts.onCancel) $('#preCancelBtn').onclick = () => { $('#modal').hidden = true; opts.onCancel(); };
+  }
+
+  return { init, start, previewAndStart, startNet, remoteInput, remoteState, remoteLost, _act: act, _state: () => st };
 })();

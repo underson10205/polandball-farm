@@ -18,7 +18,7 @@ window.PFVersus = (() => {
   function card(el, rec, spec) {
     const ch = BY_ID[rec.charId]; el.innerHTML = `<span class="badge" style="background:${RANK_COLORS[ch.rank]}">${ch.rank}</span>`;
     const cv = document.createElement('canvas'); cv.width = cv.height = 100; FarmRenderer.renderToCanvas(cv, rec.charId, 'normal', 0.3); el.appendChild(cv);
-    el.insertAdjacentHTML('beforeend', `<div class="nm">${rec.name}</div>${spec ? '' : ''}<small>力${rec.stats.pow} 賢${rec.stats.int} 命${rec.stats.ski}<br>回${rec.stats.spd} 丈${rec.stats.def} 体${rec.stats.lif}</small>`);
+    el.insertAdjacentHTML('beforeend', `<div class="nm">${rec.name}</div>${spec ? '' : ''}<small>力${rec.stats.pow} 賢${rec.stats.int} 命${rec.stats.ski}<br>回${rec.stats.spd} 丈${rec.stats.def} 体${rec.stats.lif}<br>⚡回復${ch.gutsSpeed.toFixed(1)}/秒</small>`);
   }
   function renderPick() {
     const g = $('#vsPick'); g.innerHTML = '';

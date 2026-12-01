@@ -29,6 +29,22 @@
     un: 'sustain', world_empire: 'late', nasa_poland: 'late',
     earthball: 'late', space_poland: 'late',
   };
+  // キャラごとのガッツ回復スピード (1秒あたりの回復量: 2.4〜5.2、鍛えられない固有値)
+  const CHAR_GUTS_SPEED = {
+    poland: 3.8, lithuania: 3.6, prussia: 4.1, austria: 3.9,
+    england: 3.5, scotland: 3.2, france: 4.0, spain: 4.3,
+    italy: 4.5, japan: 4.6, muscovy: 2.8, usa13: 3.7,
+    plc: 3.9, germany: 3.4, uk: 3.6, iberia: 4.4,
+    russia: 2.7, usa: 4.0, korea: 4.7, china: 2.9, rome_city: 3.7,
+    german_empire: 3.5, austria_hungary: 3.6, napoleon: 4.5,
+    spanish_empire: 4.2, shogunate: 4.6, canada: 3.3, brazil: 4.8, switzerland: 3.1,
+    british_empire: 3.8, ussr: 2.9, hre: 3.3, roman_empire: 3.9, mongol: 4.9, ming: 3.0,
+    eu: 3.9, nato: 3.7, brics: 3.2, asean: 4.5, byzantine: 3.8,
+    eurasia: 3.1, pan_europe: 4.0, pacific: 4.6,
+    un: 4.2, world_empire: 3.3, nasa_poland: 4.8,
+    earthball: 4.1, space_poland: 5.0,
+  };
+  function gutsLabel(sp) { return sp >= 4.4 ? 'とてもはやい' : sp >= 3.8 ? 'はやい' : sp >= 3.2 ? 'ふつう' : 'おそい'; }
   const RANK_GROWTH = { G: 'E', F: 'D', E: 'C', D: 'C', C: 'B', B: 'B', A: 'A', S: 'A' };
 
   // タイプ別ステータス倍率 [lif, pow, int, ski, spd, def]
@@ -122,7 +138,9 @@
     base: calcBaseStats(rank, profile),
     growth: RANK_GROWTH[rank],
     lifespan: RANK_LIFESPAN[rank],
-    gutsRate: { pow: 'fast', spd: 'fast', ai: 'fast', ski: 'normal', bal: 'normal', int: 'normal', life: 'slow', def: 'slow' }[profile],
+    gutsSpeed: CHAR_GUTS_SPEED[id] || 3.6,
+    gutsSpeedLabel: gutsLabel(CHAR_GUTS_SPEED[id] || 3.6),
+    gutsRate: (CHAR_GUTS_SPEED[id] || 3.6) >= 4.1 ? 'fast' : (CHAR_GUTS_SPEED[id] || 3.6) >= 3.3 ? 'normal' : 'slow',
     growthType: CHAR_GROWTH_TYPE[id] || 'normal',
     growthTypeName: GROWTH_TYPES[CHAR_GROWTH_TYPE[id] || 'normal'].name,
     selectable: rank === 'G', // Gランクは最初から自由に選べる

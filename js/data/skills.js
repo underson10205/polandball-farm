@@ -1,20 +1,20 @@
-// 技データ (力技 pow / 賢さ技 int)。range: near/mid/far、guts=消費ガッツ、req=習得に必要なステータス
+// 技データ (力技 pow / 賢さ技 int)。range: close/near/mid/far (4距離)、guts=消費ガッツ、req=習得に必要なステータス
 (function (root) {
   const S = (id, name, type, range, guts, power, acc, req, extra) => ({ id, name, type, range, guts, power, acc, req, ...(extra || {}) });
   const SKILLS = [
     // 力技
-    S('tackle', 'たいあたり', 'pow', 'near', 10, 20, 85, {}),
-    S('headbutt', 'ずつき', 'pow', 'near', 18, 34, 80, { pow: 120 }),
-    S('rolling', 'ローリング', 'pow', 'mid', 14, 24, 80, { pow: 100, spd: 80 }),
-    S('slam', 'ボディプレス', 'pow', 'near', 30, 60, 70, { pow: 220, lif: 400 }, { knockback: true }),
+    S('tackle', 'たいあたり', 'pow', 'close', 10, 20, 85, {}),
+    S('headbutt', 'ずつき', 'pow', 'close', 18, 34, 80, { pow: 120 }),
+    S('rolling', 'ローリング', 'pow', 'near', 14, 24, 80, { pow: 100, spd: 80 }),
+    S('slam', 'ボディプレス', 'pow', 'close', 30, 60, 70, { pow: 220, lif: 400 }, { knockback: true }),
     S('charge', 'とっしん', 'pow', 'mid', 24, 44, 75, { pow: 180, spd: 140 }, { knockback: true }),
     S('meteor', 'メテオダイブ', 'pow', 'far', 45, 85, 65, { pow: 360, ski: 200 }),
     // 賢さ技
-    S('spark', 'ひらめき', 'int', 'mid', 12, 20, 90, {}),
-    S('beam', 'ちえビーム', 'int', 'far', 20, 32, 85, { int: 120 }),
+    S('spark', 'ひらめき', 'int', 'near', 12, 20, 90, {}),
+    S('beam', 'ちえビーム', 'int', 'mid', 20, 32, 85, { int: 120 }),
     S('history', 'れきしの講義', 'int', 'far', 26, 40, 80, { int: 160 }, { gutsDown: 15 }),
     S('flag_wave', 'こっきウェーブ', 'int', 'mid', 28, 46, 80, { int: 180, ski: 120 }),
-    S('treaty', 'どうめいパンチ', 'int', 'near', 34, 58, 75, { int: 240, def: 150 }),
+    S('treaty', 'どうめいパンチ', 'int', 'close', 34, 58, 75, { int: 240, def: 150 }),
     S('galaxy', 'ギャラクシーレーザー', 'int', 'far', 50, 90, 70, { int: 380, ski: 220 }),
   ];
   // 修行先: 行くとステータス条件を満たす技を覚える

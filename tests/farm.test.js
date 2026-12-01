@@ -102,4 +102,25 @@ for (let seed = 1; seed <= 30; seed++) {
   assert.strictEqual(F.stageOf(m2).id, 'peak', '晩成は72%付近がピーク');
   assert.ok(F.growthMult(m2) > F.growthMult(m1), '72%時点では晩成の方がよく伸びる');
 }
+
+// 10) 修行プレビュー(不足ステータス計算) & ピーク接近・突入・終了の3段階通知
+{
+  const G = F.newGame(); F.startRanch(G, 'poland', seeded(20)); // 普通 (peak 0.50)
+  G.ranch.stats.pow = 85;
+  const pv = F.campPreview(G, 'europe');
+  const hb = pv.list.find((x) => x.skill.id === 'headbutt');
+  assert.ok(hb && !hb.canLearn && hb.reqs[0].lack === 35, 'ずつきにあと35たりない');
+  G.ranch.stats.pow = 150;
+  const pv2 = F.campPreview(G, 'europe');
+  assert.strictEqual(pv2.nextSkill.id, 'headbutt', '条件達成で次回習得予定に表示');
+  // 一生ぶん進めて3つのピーク通知がすべて1回ずつ出ることを確認
+  let near = 0, on = 0, end = 0;
+  while (G.ranch && !G.ranch.retiring) {
+    const msgs = F.advanceWeeks(G, 1, seeded(21));
+    msgs.forEach((m) => { if (m.startsWith('📣')) near++; if (m.startsWith('🔥')) on++; if (m.startsWith('🌅')) end++; });
+  }
+  assert.strictEqual(near, 1, 'ピーク接近通知は1回');
+  assert.strictEqual(on, 1, 'ピーク突入通知は1回');
+  assert.strictEqual(end, 1, 'ピーク終了通知は1回');
+}
 console.log('OK: 育成エンジン');

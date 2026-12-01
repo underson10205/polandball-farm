@@ -5,7 +5,7 @@ window.PFRanch = (() => {
   const $ = (s) => document.querySelector(s);
   const rng = Math.random;
   let G = PFStorage.load();
-  let tempMood = null, tempMoodUntil = 0, logLines = [];
+  let tempMood = null, tempMoodUntil = 0, logLines = [], lastGains = {}, lastToast = null;
 
   const save = () => PFStorage.save(G);
   function log(msgs) { logLines = [...msgs.slice().reverse(), ...logLines].slice(0, 40); renderLog(); }
@@ -22,7 +22,13 @@ window.PFRanch = (() => {
       <div class="stat"><span>じゅみょう</span>${bar(m.week, m.lifespan, '#7bd88f')}<b>${m.week}/${m.lifespan}</b></div>
       <div class="stat"><span>ひろう</span>${bar(m.fatigue, 100, m.fatigue > 70 ? '#e33' : '#ffa62b')}<b>${m.fatigue}</b></div>
       <div>💰 ${G.money}G ${m.injured ? `<b class="warn">🤕ケガ(あと${m.injured}しゅう)</b>` : ''} ${m.charm ? '🍀おまもり' : ''} ${m.invite ? '🗺️招待状あり' : ''}</div>`;
-    $('#rStats').innerHTML = STAT_KEYS.map((k) => `<div class="stat"><span>${STAT_NAMES[k]}</span>${bar(m.stats[k], 600)}<b>${m.stats[k]}</b></div>`).join('') +
+    const toastHtml = lastToast ? `<div class="rToast ${lastToast.kind || ''}">${lastToast.text}</div>` : '';
+    $('#rStats').innerHTML = toastHtml + STAT_KEYS.map((k) => {
+      const d = lastGains[k];
+      const delta = d ? `<em class="delta ${d > 0 ? 'up' : 'dn'}">${d > 0 ? '+' + d : d}</em>` : '';
+      return `<div class="stat"><span>${STAT_NAMES[k]}</span>${bar(m.stats[k], 600)}<b>${m.stats[k]}</b>${delta}</div>`;
+    }).join('') +
+      `<div class="stat"><span>ガッツ回復</span>${bar(ch.gutsSpeed, 5.2, '#4da6ff')}<b style="width:auto">${ch.gutsSpeed.toFixed(1)}/秒(${ch.gutsSpeedLabel}・固定)</b></div>` +
       `<div class="skills">${m.skills.map((id) => { const s = PFSkills.BY_ID[id]; return `<span class="chip ${s.type}">${s.name}</span>`; }).join('')}</div>`;
     const dis = m.injured ? 'disabled' : '';
     $('#cLight').innerHTML = F.LIGHT.map((t) => `<button ${dis} data-t="${t.id}">${t.name}<small>${STAT_NAMES[t.main]}</small></button>`).join('');
@@ -46,7 +52,7 @@ window.PFRanch = (() => {
       const d = document.createElement('div'); d.className = 'tile';
       const cv = document.createElement('canvas'); cv.width = cv.height = 140; FarmRenderer.renderToCanvas(cv, c.id, 'normal', 0.3);
       d.appendChild(cv); d.insertAdjacentHTML('beforeend', `<div class="nm">${c.name}</div><small>${c.profileName}</small>`);
-      d.onclick = () => { if (confirm(`${c.name}をそだてる？`)) { const r = F.startRanch(G, c.id, rng); logLines = []; log(r.msgs); render(); } };
+      d.onclick = () => { if (confirm(`${c.name}をそだてる？`)) { const r = F.startRanch(G, c.id, rng); logLines = []; lastGains = {}; lastToast = { text: r.msgs[0], kind: '' }; log(r.msgs); render(); } };
       g.appendChild(d);
     });
     renderRetired(); renderHall();
@@ -90,7 +96,7 @@ window.PFRanch = (() => {
     $('#modal').hidden = false; $('#modalCard .close').onclick = () => { $('#modal').hidden = true; };
     $('#modalCard').querySelectorAll('[data-p]').forEach((b) => { b.onclick = () => {
       $('#modal').hidden = true; const enemy = PFTournament.makeEnemy(+b.dataset.p, 1, rng);
-      PFBattleUI.start({ title: `れんしゅう ${rec.name} vs ${enemy.name}`, player: PFMerge.hallFighter(rec), enemy, onEnd: () => { PFGo('ranch'); render(); } });
+      PFBattleUI.previewAndStart({ title: `れんしゅう ${rec.name} vs ${enemy.name}`, player: PFMerge.hallFighter(rec), enemy, onEnd: () => { PFGo('ranch'); render(); }, onCancel: () => {} });
     }; });
   }
   function mergeFlow() {
@@ -112,8 +118,16 @@ window.PFRanch = (() => {
     $('#mergeOk').onclick = () => { $('#modal').hidden = true; PFGo('ranch'); render(); };
   }
 
+  function showPeakNotice(msgs) {
+    const hit = (msgs || []).find((x) => x.startsWith('📣') || x.startsWith('🔥') || x.startsWith('🌅'));
+    if (!hit || (G.ranch && G.ranch.retiring)) return;
+    $('#modalCard').innerHTML = `<h2 style="text-align:center">📢 せいちょうの おしらせ</h2><p style="text-align:center;font-size:16px;font-weight:900">${hit}</p><button class="close">わかった！</button>`;
+    $('#modal').hidden = false; $('#modalCard .close').onclick = () => { $('#modal').hidden = true; };
+  }
   function afterAction(res, kind) {
-    log(res.msgs);
+    lastGains = (res && res.gains) ? res.gains : {};
+    if (res && res.msgs && res.msgs.length) lastToast = { text: res.msgs[0], kind: kind || (res.learned ? 'great' : '') };
+    log(res.msgs); showPeakNotice(res.msgs);
     if (kind === 'great' || (res.learned)) { tempMood = 'happy'; tempMoodUntil = performance.now() + 1800; }
     if (kind === 'injury') { tempMood = 'hurt'; tempMoodUntil = performance.now() + 1800; }
     checkRetire(); render();
@@ -149,7 +163,7 @@ window.PFRanch = (() => {
     const m = G.ranch, cup = PFTournament.CUPS[rankIdx]; let round = 0, won = 0;
     const next = () => {
       const enemy = PFTournament.makeEnemy(rankIdx, round, rng);
-      PFBattleUI.start({
+      PFBattleUI.previewAndStart({
         title: `${cup.name} ${PFTournament.ROUND_NAMES[round]} vs ${enemy.name}`,
         player: { charId: m.charId, name: m.name, stats: m.stats, skills: m.skills, fatigue: m.fatigue }, enemy,
         onEnd: (win) => {
@@ -163,6 +177,38 @@ window.PFRanch = (() => {
     next();
   }
 
+  // ① 修行前確認モーダル（覚えられる技・必要ステータス・不足分を表示）
+  function campModal(campId) {
+    const pv = F.campPreview(G, campId); if (!pv) return;
+    const rows = pv.list.map((x) => {
+      const sk = x.skill;
+      const rName = PFBattle.RANGE_NAMES[sk.range];
+      let stHtml = '';
+      if (x.learned) stHtml = '<span class="okTag">✅ おぼえすみ</span>';
+      else if (x.canLearn) {
+        const isNext = pv.nextSkill && pv.nextSkill.id === sk.id;
+        stHtml = isNext ? '<span class="nextTag">🌟 こんかいおぼえる！</span>' : '<span class="okTag">✨ おぼえられる</span>';
+      } else {
+        stHtml = x.reqs.map((r) => r.lack > 0
+          ? `<span class="lack">${r.name}${r.need} (あと${r.lack}たりない)</span>`
+          : `<span class="met">${r.name}${r.need} OK</span>`).join(' ');
+      }
+      return `<div class="campRow"><div><span class="chip ${sk.type}">${sk.name}</span> <small>きょり:${rName} / 威力${sk.power} / ガッツ${sk.guts}</small></div><div class="campReq">${stHtml}</div></div>`;
+    }).join('');
+    const canGo = G.money >= pv.camp.cost && !G.ranch.injured;
+    $('#modalCard').innerHTML = `<h2 style="text-align:center">✈️ ${pv.camp.name}</h2>
+      <p style="text-align:center;margin:4px 0">ひよう: <b>${pv.camp.cost}G</b> ・ きかん: <b>4しゅうかん</b><br>のびる能力: <b>${pv.gain.join('・')}</b></p>
+      <div style="text-align:center;margin:6px 0;font-weight:900">${pv.nextSkill ? `🌟 いま行くと「${pv.nextSkill.name}」をおぼえられるよ！` : 'いまは条件をみたす新しい技がないよ（能力だけアップ）'}</div>
+      <div class="campList">${rows}</div>
+      <div style="display:flex;gap:8px;justify-content:center;margin-top:10px">
+        <button id="campGoBtn" class="big" style="flex:1" ${canGo ? '' : 'disabled'}>${canGo ? 'しゅぎょうにいく！' : 'おかねがたりない'}</button>
+        <button id="campNoBtn" class="close" style="margin:0">やめる</button>
+      </div>`;
+    $('#modal').hidden = false;
+    $('#campNoBtn').onclick = () => { $('#modal').hidden = true; };
+    $('#campGoBtn').onclick = () => { $('#modal').hidden = true; afterAction(F.goCamp(G, campId, rng)); };
+  }
+
   function bind() {
     $('#screen-ranch').addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b || b.disabled || !G.ranch) return;
@@ -171,7 +217,7 @@ window.PFRanch = (() => {
       else if (b.dataset.act === 'rest') afterAction(F.doRest(G, rng));
       else if (b.dataset.act === 'explore') exploreFlow();
       else if (b.dataset.feed) afterAction(F.doFeed(G, b.dataset.feed, rng));
-      else if (b.dataset.camp) { if (confirm('修行にいく？ (4しゅうかん)')) afterAction(F.goCamp(G, b.dataset.camp, rng)); }
+      else if (b.dataset.camp) campModal(b.dataset.camp);
       else if (b.dataset.buy) { log(F.buy(G, b.dataset.buy).msgs); render(); }
       else if (b.dataset.use) { log(F.useItem(G, b.dataset.use).msgs); render(); }
       else if (b.dataset.sell) { log(F.sellGem(G).msgs); render(); }

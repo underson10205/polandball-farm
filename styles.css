@@ -73,3 +73,23 @@ button.sk small { display:block; font-size:10px; } .auto { font-weight:900; font
 .vsRoom { background:#fff; border:4px solid var(--ink); border-radius:16px; padding:10px; text-align:center; margin-top:10px; }
 .codeBig { font-size:44px; font-weight:900; letter-spacing:.2em; } .qr svg { width:160px; height:160px; }
 .vsVs { display:flex; align-items:center; justify-content:center; gap:12px; margin:8px 0; } .vsVs .tile { width:120px; cursor:default; } .vsVs b { font-size:26px; }
+
+.preGrid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.preCol { background:#f8fbff; border:3px solid var(--ink); border-radius:12px; padding:6px; text-align:center; }
+.preLabel { font-size:11px; font-weight:900; color:#555; }
+.preName { font-weight:900; font-size:13px; margin:2px 0; }
+.preGuts { font-size:11px; background:#e7f4ff; border-radius:8px; padding:2px 4px; margin:4px 0; }
+.pstat { display:flex; justify-content:space-between; font-size:12px; padding:1px 4px; border-bottom:1px dashed #ddd; }
+.preSkills { margin-top:4px; text-align:left; } .preSkills .chip { font-size:10px; padding:0 5px; }
+.campList { max-height:46vh; overflow:auto; border:2px solid #ddd; border-radius:10px; padding:6px; background:#fafafa; }
+.campRow { border-bottom:1px solid #e5e5e5; padding:5px 2px; font-size:12px; }
+.campRow:last-child { border-bottom:none; }
+.campReq { margin-top:2px; font-weight:700; }
+.lack { color:#d22; margin-right:6px; } .met { color:#2a8; margin-right:6px; }
+.okTag { color:#2a8; } .nextTag { color:#e67e00; font-weight:900; }
+
+.rToast { background:#fff8d6; border:3px solid var(--ink); border-radius:10px; padding:5px 8px; margin:6px 0; font-size:13px; font-weight:900; text-align:center; }
+.rToast.great { background:#ffe873; border-color:#e67e00; }
+.rToast.fail, .rToast.injury { background:#ffd6d6; border-color:#d22; }
+.delta { font-style:normal; font-size:12px; font-weight:900; margin-left:4px; min-width:34px; text-align:left; }
+.delta.up { color:#169c46; } .delta.dn { color:#d22; }

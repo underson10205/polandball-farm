@@ -11,15 +11,15 @@ const fighter = (charId, target, skills, fatigue) => ({ charId, stats: T.enemySt
 {
   const b = B.createBattle({ a: { charId: 'poland', stats: T.enemyStats('poland', 200, 1), skills: ['tackle', 'spark'] }, b: fighter('japan', 200), rng: seeded(1), ai: { a: null, b: null } });
   assert.strictEqual(b.dist, 1);
-  assert.strictEqual(B.act(b, 'a', { type: 'skill', id: 'tackle' }), false, 'たいあたりは近距離のみ');
-  assert.strictEqual(B.act(b, 'a', { type: 'skill', id: 'spark' }), true, 'ひらめきは中距離で撃てる');
+  assert.strictEqual(B.act(b, 'a', { type: 'skill', id: 'tackle' }), false, 'たいあたりは超近距離のみ');
+  assert.strictEqual(B.act(b, 'a', { type: 'skill', id: 'spark' }), true, 'ひらめきは近距離で撃てる');
   assert.ok(b.a.guts < 30 && b.a.busy > 0);
   assert.strictEqual(B.act(b, 'a', { type: 'move', dir: -1 }), false, 'ビジー中は動けない');
   B.step(b, 2); assert.ok(b.a.busy === 0 && b.a.guts > 30 - 12, 'ガッツ自然回復');
-  assert.ok(B.act(b, 'a', { type: 'move', dir: -1 })); assert.strictEqual(b.dist, 0);
-  B.step(b, 1.5); assert.ok(B.act(b, 'a', { type: 'move', dir: 1 }) && b.dist === 1);
+  assert.ok(B.act(b, 'a', { type: 'move', dir: -1 })); assert.ok(b.posDist > 0, '押した瞬間はワープせずゆっくり移動開始'); B.step(b, 2); assert.strictEqual(b.dist, 0, '時間をかけて超近へ到達');
+  assert.ok(B.act(b, 'a', { type: 'move', dir: 1 })); B.step(b, 2); assert.strictEqual(b.dist, 1);
   b.a.busy = 0; b.a.guts = 0; assert.strictEqual(B.act(b, 'a', { type: 'skill', id: 'spark' }), false, 'ガッツ不足');
-  assert.strictEqual(B.act(b, 'a', { type: 'move', dir: 1 }) && B.act(b, 'a', { type: 'move', dir: 1 }), false, '遠より先へは行けない');
+  b.posDist = 3; b.dist = 3; assert.strictEqual(B.act(b, 'a', { type: 'move', dir: 1 }), false, '遠(3)より先へは行けない');
 }
 // 2) ノックバック・ガッツダウン・ダメージ下限・KO判定
 {
@@ -100,7 +100,7 @@ console.log('OK: バトル・大会');
   assert.ok(host.over && guest.over && guest.winner === host.winner && guest.reason === host.reason, '勝敗も同期'); assert.ok(hits > 0);
   // ゲスト側の入力はホストの act() で処理される (b側)
   const h2 = B.createBattle({ a: spec('poland', 200), b: spec('japan', 200), rng: seeded(2), ai: { a: null, b: null } });
-  const midSkill = h2.b.skills.find((x) => x.range === 'mid'); assert.ok(midSkill, '中距離技がある');
+  const midSkill = h2.b.skills.find((x) => x.range === 'near'); assert.ok(midSkill, '近距離技がある');
   assert.ok(B.act(h2, 'b', { type: 'skill', id: midSkill.id }) && h2.b.guts < 30); assert.strictEqual(B.act(h2, 'b', { type: 'skill', id: midSkill.id }), false, 'ビジー中');
 }
 

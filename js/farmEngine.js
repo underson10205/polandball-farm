@@ -44,7 +44,7 @@
   const CAMP_RULES = {
     europe: { gain: ['pow', 'def'], filter: (s) => s.type === 'pow' },
     asia: { gain: ['int', 'ski'], filter: (s) => s.type === 'int' },
-    america: { gain: ['ski', 'spd'], filter: (s) => s.range === 'far' },
+    america: { gain: ['ski', 'spd'], filter: (s) => s.range === 'mid' || s.range === 'far' },
     antarctic: { gain: ['def', 'lif'], filter: (s) => !!(s.req.def || s.req.lif) },
   };
 
@@ -85,7 +85,7 @@
       uid: Date.now().toString(36) + ri(rng, 100, 999), charId, name: ch.name, week: 0,
       lifespan: ch.lifespan + ri(rng, -6, 6), stats, fatigue: 0, injured: 0,
       skills: opts.skills ? opts.skills.slice() : ['tackle', 'spark'], charm: false, fedMonth: -1, itemUsedWeek: -1,
-      invite: null, trainCount: 0, retiring: false,
+      invite: null, trainCount: 0, retiring: false, peakFlags: { near: false, on: false, end: false },
     };
   }
   function newGame() { return { money: 3000, items: {}, ranch: null, retired: [], hall: [], discovered: [], breederRank: 0, trophies: [] }; }
@@ -109,6 +109,20 @@
         if ([3, 4, 9, 10].includes(cal.month) && !m.invite) { m.invite = { until: m.week + 4 }; msgs.push('🗺️ たんけんの招待状がとどいた！'); }
       }
       if (m.invite && m.week > m.invite.until) { m.invite = null; msgs.push('招待状のきげんがきれた…'); }
+      const r = m.week / m.lifespan; const gt = growthInfo(m);
+      m.peakFlags = m.peakFlags || { near: false, on: false, end: false };
+      if (!m.peakFlags.near && r >= gt.peak - gt.sigma * 1.15 && r < gt.peak - gt.sigma * 0.65) {
+        m.peakFlags.near = true;
+        msgs.push('📣 そろそろピークがちかづいてきたよ！ しっかりきたえるじゅんびをしよう！');
+      }
+      if (!m.peakFlags.on && r >= gt.peak - gt.sigma * 0.65 && r <= gt.peak + gt.sigma * 0.65) {
+        m.peakFlags.on = true; m.peakFlags.near = true;
+        msgs.push('🔥 いまがピーク（ぜっこうちょう）だよ！ のうりょくがグングンあがるチャンス！');
+      }
+      if (!m.peakFlags.end && r > gt.peak + gt.sigma * 0.65) {
+        m.peakFlags.end = true; m.peakFlags.on = true; m.peakFlags.near = true;
+        msgs.push('🌅 ピークがおわったよ。ここからはムリしすぎずにそだてよう！');
+      }
       if (m.week >= m.lifespan) { m.retiring = true; msgs.push(`🎉 ${m.name}はりっぱに引退！`); break; }
     }
     return msgs;
@@ -202,6 +216,20 @@
     G.items[id] -= 1; m.itemUsedWeek = m.week; return { ok: true, msgs };
   }
 
+  // 修行先で覚えられる技・必要ステータス・不足分を一覧で返す
+  function campPreview(G, campId) {
+    const m = G.ranch; const camp = Skills.TRAINING_CAMPS.find((c) => c.id === campId); const rule = CAMP_RULES[campId];
+    if (!m || !camp || !rule) return null;
+    const list = Skills.SKILLS.filter((s) => rule.filter(s)).map((s) => {
+      const learned = m.skills.includes(s.id);
+      const reqs = Object.entries(s.req).map(([k, v]) => ({ key: k, name: STAT_NAMES[k], need: v, cur: m.stats[k], lack: Math.max(0, v - m.stats[k]) }));
+      const canLearn = !learned && reqs.every((r) => r.lack === 0);
+      return { skill: s, learned, canLearn, reqs };
+    });
+    const nextSkill = list.filter((x) => x.canLearn).sort((a, b) => b.skill.power - a.skill.power)[0]?.skill || null;
+    return { camp, gain: rule.gain.map((k) => STAT_NAMES[k]), list, nextSkill };
+  }
+
   // 修行: 4週間・有料。ステ条件を満たす技を1つ習得。
   function goCamp(G, campId, rng) {
     const m = G.ranch; const camp = Skills.TRAINING_CAMPS.find((c) => c.id === campId); const rule = CAMP_RULES[campId];
@@ -219,6 +247,6 @@
     return { ok: true, learned, msgs };
   }
 
-  const api = { LIGHT, HEAVY, FOODS, ITEMS, STAGES, CAP, calendar, stageOf, growthMult, newGame, newMonster, startRanch, advanceWeeks, finalizeRetire, doTrain, doRest, doFeed, buy, sellGem, useItem, goCamp, failChance, injuryChance, CAMP_RULES };
+  const api = { LIGHT, HEAVY, FOODS, ITEMS, STAGES, CAP, calendar, stageOf, growthMult, newGame, newMonster, startRanch, advanceWeeks, finalizeRetire, doTrain, doRest, doFeed, buy, sellGem, useItem, goCamp, campPreview, failChance, injuryChance, CAMP_RULES };
   if (isNode) module.exports = api; else root.PFFarm = api;
 })(typeof window !== 'undefined' ? window : globalThis);

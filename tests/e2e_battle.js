@@ -21,7 +21,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await ev("for (let i=0;i<3;i++) document.querySelector('[data-act=rest]').click(); const m=PFRanch.getState().ranch; Object.keys(m.stats).forEach(k=>m.stats[k]=900); m.skills.push('headbutt','beam'); PFRanch.render();");
   console.log('cup button enabled:', await ev("!document.querySelector('[data-cup=\"0\"]').disabled"));
   const money0 = await ev('PFRanch.getState().money'); const week0 = await ev('PFRanch.getState().ranch.week');
-  await ev("document.querySelector('[data-cup=\"0\"]').click()"); await sleep(800);
+  await ev("document.querySelector('[data-cup=\"0\"]').click()"); await sleep(400); await ev("document.getElementById('preFightBtn') && document.getElementById('preFightBtn').click()"); await sleep(600);
   console.log('battle screen shown:', await ev("document.getElementById('screen-battle').classList.contains('show')"));
   await sleep(1800); // READY/FIGHT のあと手動操作を試す
   await ev("document.querySelector('#moveBtns button[data-dir=\"-1\"]').click()"); await sleep(1500);
@@ -32,7 +32,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   for (let i = 0; i < 3; i++) {
     for (let k = 0; k < 120; k++) { if (await ev("!document.getElementById('battleOver').hidden")) break; await sleep(500); }
     console.log('round', i + 1, 'result:', await ev("document.getElementById('battleOverText').textContent"));
-    await ev("document.getElementById('battleOverBtn').click()"); await sleep(500);
+    await ev("document.getElementById('battleOverBtn').click()"); await sleep(400); await ev("document.getElementById('preFightBtn') && document.getElementById('preFightBtn').click()"); await sleep(400);
     if (await ev("document.getElementById('screen-ranch').classList.contains('show')")) break;
     await ev("document.getElementById('autoToggle').checked = true");
   }
