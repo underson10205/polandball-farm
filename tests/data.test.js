@@ -43,4 +43,10 @@ assert.strictEqual(new Set(SKILLS.map((s) => s.id)).size, SKILLS.length);
 SKILLS.forEach((s) => assert.ok(['pow', 'int'].includes(s.type) && ['close', 'near', 'mid', 'far'].includes(s.range)));
 assert.strictEqual(UNIQUE_SKILLS.length, 96, '全48体x2固有技');
 CHARACTERS.forEach((c) => assert.ok(STARTER_UNIQUE[c.id], `初期固有技あり: ${c.id}`));
+CHARACTERS.forEach((c) => {
+  const pref = c.base.pow > c.base.int ? 'pow' : c.base.int > c.base.pow ? 'int' : 'bal';
+  if (pref !== 'bal') {
+    UNIQUE_SKILLS.filter((s) => s.owner === c.id).forEach((s) => assert.strictEqual(s.type, pref, `固有技タイプ一致: ${c.id} ${s.name}`));
+  }
+});
 console.log('OK: 48体 / 36レシピ / 全キャラ到達可能 / 技', SKILLS.length);
