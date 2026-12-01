@@ -134,3 +134,7 @@ main { padding:8px 10px; }
 .osk.ready { opacity:1; box-shadow:0 0 0 2px #ffca3a; }
 .osk.ready.pow { background:#ffd2d2; } .osk.ready.int { background:#d2e7ff; }
 @media (max-width: 640px) { .cmdPanel { grid-template-columns:1fr; } }
+
+.bgmNow { margin-left:auto; font-size:11px; font-weight:900; color:#555; white-space:nowrap; }
+.vicPrize { font-size:18px; font-weight:900; color:#e67e00; margin:6px 0; }
+.vicRank { background:#fff3b0; border:3px solid #e67e00; border-radius:10px; padding:6px 10px; font-weight:900; margin:6px 0; }

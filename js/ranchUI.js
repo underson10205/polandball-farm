@@ -17,6 +17,7 @@ window.PFRanch = (() => {
     $('#ranchPick').hidden = !!G.ranch; $('#ranchMain').hidden = !G.ranch;
     if (!G.ranch) return renderPick();
     const m = G.ranch, ch = BY_ID[m.charId], cal = F.calendar(m.week), st = F.stageOf(m);
+    if ($('#screen-ranch').classList.contains('show') && $('#modal').hidden) PFAudio.playBgm(PFAudio.ranchTrackForMonth(cal.month));
     $('#rInfo').innerHTML = `<div class="rname">${m.name} <span class="rk" style="background:${RANK_COLORS[ch.rank]}">${ch.rank}</span></div>
       <div>${cal.year}ねん${cal.month}がつ${cal.weekInMonth}しゅうめ ・ ${st.name}（${ch.growthTypeName}）</div>
       <div class="stat"><span>じゅみょう</span>${bar(m.week, m.lifespan, '#7bd88f')}<b>${m.week}/${m.lifespan}</b></div>
@@ -149,6 +150,7 @@ window.PFRanch = (() => {
 
   function exploreFlow() {
     const r = X.start(G, rng); log(r.msgs); if (!r.ok) return render();
+    PFAudio.playBgm('explore');
     const showStep = () => {
       const ex = G.explore; const step = ex.steps[ex.step]; const m = G.ranch;
       $('#modalCard').innerHTML = `<h2>🗺️ ${ex.siteName} (${ex.step + 1}/3)</h2><p>${step.text}</p>` +
@@ -163,6 +165,77 @@ window.PFRanch = (() => {
     showStep();
   }
 
+  // ① 大会優勝のおめでたい表彰式セレモニー（紙吹雪・花火・後光・ジャンプ・ファンファーレ）
+  function showCupVictory(cup, charId, ballName, res) {
+    const rankUpMsg = res.msgs.find((x) => x.startsWith('🎖️')) || '';
+    $('#modalCard').innerHTML = `<h2 style="text-align:center;color:#d96b00;margin:2px 0 6px">🏆 祝！ ${cup.name} ゆうしょう！！ 🏆</h2>
+      <canvas id="vicCv" width="380" height="230" style="width:100%;border:3px solid var(--ink);border-radius:12px;display:block"></canvas>
+      <div style="text-align:center;font-weight:900;font-size:16px;margin-top:6px">${ballName}、おめでとう！！</div>
+      <div class="vicPrize" style="text-align:center">💰 ゆうしょう賞金 +${res.prize}G！</div>
+      ${rankUpMsg ? `<div class="vicRank" style="text-align:center">${rankUpMsg}</div>` : ''}
+      <button id="vicOkBtn" class="big" style="width:100%;margin-top:8px">やったー！</button>`;
+    $('#modal').hidden = false;
+    PFAudio.playBgm('victory', true);
+    PFAudio.play('fanfare');
+
+    const cv = $('#vicCv'), ctx = cv.getContext('2d'), W = 380, H = 230;
+    const colors = ['#ff4d6d', '#ffca3a', '#4cc9f0', '#80ed99', '#ff9f1c', '#c77dff'];
+    const conf = Array.from({ length: 65 }, () => ({
+      x: Math.random() * W, y: Math.random() * H - H, vy: 45 + Math.random() * 65,
+      vx: (Math.random() - 0.5) * 40, sz: 5 + Math.random() * 5, rot: Math.random() * 6,
+      vr: (Math.random() - 0.5) * 8, col: colors[Math.floor(Math.random() * colors.length)],
+    }));
+    const bursts = [{ x: 78, y: 62, phase: 0, col: '#ffca3a' }, { x: 302, y: 58, phase: 0.55, col: '#ff4d6d' }, { x: 190, y: 42, phase: 1.1, col: '#4cc9f0' }];
+    const t0 = performance.now();
+    (function anim(now) {
+      if ($('#modal').hidden || !document.getElementById('vicCv')) return;
+      const t = (now - t0) / 1000;
+      const bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#fff3b0'); bg.addColorStop(1, '#ffd6a5');
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+      // 回転する金色の後光
+      ctx.save(); ctx.translate(W / 2, 130); ctx.rotate(t * 0.6);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+      for (let i = 0; i < 12; i++) {
+        ctx.rotate(Math.PI / 6); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-16, -240); ctx.lineTo(16, -240); ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+      // 花火
+      bursts.forEach((b) => {
+        const lp = (t + b.phase) % 1.6;
+        if (lp < 0.9) {
+          const p = lp / 0.9; ctx.save(); ctx.globalAlpha = 1 - p; ctx.fillStyle = b.col;
+          for (let i = 0; i < 12; i++) {
+            const a = (i / 12) * Math.PI * 2;
+            ctx.beginPath(); ctx.arc(b.x + Math.cos(a) * p * 46, b.y + Math.sin(a) * p * 46, 3.5 * (1 - p * 0.5), 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.restore();
+        }
+      });
+      // 表彰台
+      ctx.fillStyle = '#f4a261'; ctx.strokeStyle = '#1a1d26'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.roundRect(W / 2 - 70, 178, 140, 44, 8); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.font = '900 22px system-ui'; ctx.textAlign = 'center'; ctx.fillText('1st', W / 2, 208);
+      // 大喜びジャンプする優勝ボール
+      const jump = Math.abs(Math.sin(t * 6.5)) * 24;
+      FarmRenderer.drawBall(ctx, W / 2, 144 - jump, 46, charId, { mood: 'happy', time: t, moving: true });
+      // 王冠＆トロフィー
+      ctx.font = '32px system-ui, "Noto Color Emoji", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('👑', W / 2, 86 - jump);
+      ctx.font = '40px system-ui, "Noto Color Emoji", sans-serif';
+      ctx.fillText('🏆', W / 2 - 84, 152 + Math.sin(t * 4) * 5);
+      ctx.fillText('🏆', W / 2 + 84, 152 + Math.cos(t * 4) * 5);
+      // 紙吹雪
+      conf.forEach((c) => {
+        c.y += c.vy * 0.016; c.x += Math.sin(t * 3 + c.rot) * 0.8 + c.vx * 0.016; c.rot += c.vr * 0.016;
+        if (c.y > H + 10) { c.y = -10; c.x = Math.random() * W; }
+        ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.rot); ctx.fillStyle = c.col;
+        ctx.fillRect(-c.sz / 2, -c.sz / 3, c.sz, c.sz * 0.65); ctx.restore();
+      });
+      requestAnimationFrame(anim);
+    })(t0);
+    $('#vicOkBtn').onclick = () => { $('#modal').hidden = true; checkRetire(); render(); };
+  }
+
   // 大会: 3回戦勝ち抜き。負けたら終了。終わったら1週間経過
   function cupFlow(rankIdx) {
     const m = G.ranch, cup = PFTournament.CUPS[rankIdx]; let round = 0, won = 0;
@@ -174,8 +247,11 @@ window.PFRanch = (() => {
         onEnd: (win) => {
           if (win) { won++; round++; }
           if (win && round < 3) { log([`${PFTournament.ROUND_NAMES[round - 1]}とっぱ！`]); return next(); }
+          const charId = m.charId, ballName = m.name;
           const res = PFTournament.finishCup(G, rankIdx, won, rng); log(res.msgs); save();
-          PFGo('ranch'); checkRetire(); render();
+          PFGo('ranch');
+          if (won >= 3) { render(); showCupVictory(cup, charId, ballName, res); }
+          else { checkRetire(); render(); }
         },
       });
     };
@@ -209,8 +285,8 @@ window.PFRanch = (() => {
         <button id="campGoBtn" class="big" style="flex:1" ${canGo ? '' : 'disabled'}>${canGo ? 'しゅぎょうにいく！' : 'おかねがたりない'}</button>
         <button id="campNoBtn" class="close" style="margin:0">やめる</button>
       </div>`;
-    $('#modal').hidden = false;
-    $('#campNoBtn').onclick = () => { $('#modal').hidden = true; };
+    $('#modal').hidden = false; PFAudio.playBgm('camp');
+    $('#campNoBtn').onclick = () => { $('#modal').hidden = true; render(); };
     $('#campGoBtn').onclick = () => { $('#modal').hidden = true; afterAction(F.goCamp(G, campId, rng)); };
   }
 

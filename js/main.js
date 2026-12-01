@@ -71,7 +71,14 @@
     if (name === 'ranch') PFRanch.render();
     if (name === 'dex') renderDex();
     if (name === 'versus' && !PFNet.isConnected()) PFVersus.renderPick();
-    if (name !== 'battle') PFAudio.playBgm(name === 'title' ? 'title' : name === 'ranch' ? 'ranch' : 'dex');
+    if (name !== 'battle') {
+      if (name === 'title') PFAudio.playBgm('title');
+      else if (name === 'ranch') {
+        const rm = PFRanch.getState().ranch;
+        const mon = rm ? PFFarm.calendar(rm.week).month : 4;
+        PFAudio.playBgm(PFAudio.ranchTrackForMonth(mon));
+      } else PFAudio.playBgm('dex');
+    }
     document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('show', s.id === 'screen-' + name));
     document.querySelectorAll('#nav button').forEach((b) => b.classList.toggle('on', b.dataset.screen === name));
   }
