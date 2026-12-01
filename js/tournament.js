@@ -35,7 +35,8 @@
   }
 
   const cupAvailable = (m) => !!m && !m.retiring && !m.injured && Farm.calendar(m.week).weekInMonth === 4;
-  const unlockedCups = (G) => CUPS.filter((c, i) => i <= (G.breederRank || 0));
+  const unlockedCups = (G) => { const lv = (G.ranch && G.ranch.cupRank) || 0; return CUPS.filter((c, i) => i <= lv); };
+  const canEnterCup = (G, rankIdx) => !!G.ranch && rankIdx <= (G.ranch.cupRank || 0);
 
   // 大会終了処理: roundsWon 0〜3。賞金・ブリーダーランク・1週経過・疲労
   function finishCup(G, rankIdx, roundsWon, rng) {
@@ -46,12 +47,14 @@
     G.trophies = G.trophies || [];
     if (roundsWon >= 3) {
       if (!G.trophies.includes(cup.rank)) G.trophies.push(cup.rank);
-      if (rankIdx === (G.breederRank || 0) && rankIdx < CUPS.length - 1) { G.breederRank = rankIdx + 1; msgs.push(`🎖️ ブリーダーランクアップ！ ${CUPS[rankIdx + 1].name}にでられるようになった！`); }
+      if (m) { m.wonCups = m.wonCups || []; if (!m.wonCups.includes(cup.rank)) m.wonCups.push(cup.rank); }
+      const curLv = (m && m.cupRank) || 0;
+      if (m && rankIdx === curLv && rankIdx < CUPS.length - 1) { m.cupRank = rankIdx + 1; G.breederRank = Math.max(G.breederRank || 0, m.cupRank); msgs.push(`🎖️ ランクアップ！ ${CUPS[rankIdx + 1].name}にでられるようになった！`); }
     }
     if (m) { m.fatigue = Math.min(100, m.fatigue + 15); msgs.push(...Farm.advanceWeeks(G, 1, rng)); }
     return { prize, msgs };
   }
 
-  const api = { CUPS, ROUND_NAMES, makeEnemy, enemyStats, enemySkills, cupAvailable, unlockedCups, finishCup };
+  const api = { CUPS, ROUND_NAMES, makeEnemy, enemyStats, enemySkills, cupAvailable, unlockedCups, canEnterCup, finishCup };
   if (isNode) module.exports = api; else root.PFTournament = api;
 })(typeof window !== 'undefined' ? window : globalThis);

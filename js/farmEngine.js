@@ -85,7 +85,7 @@
       uid: Date.now().toString(36) + ri(rng, 100, 999), charId, name: ch.name, week: 0,
       lifespan: ch.lifespan + ri(rng, -6, 6), stats, fatigue: 0, injured: 0,
       skills: opts.skills ? opts.skills.slice() : ['tackle', 'spark'], charm: false, fedMonth: -1, itemUsedWeek: -1,
-      invite: null, trainCount: 0, retiring: false, peakFlags: { near: false, on: false, end: false },
+      invite: null, trainCount: 0, retiring: false, peakFlags: { near: false, on: false, end: false }, cupRank: 0, wonCups: [],
     };
   }
   function newGame() { return { money: 3000, items: {}, ranch: null, retired: [], hall: [], discovered: [], breederRank: 0, trophies: [] }; }

@@ -66,7 +66,9 @@ function winRate(aTarget, bTarget, n, fatA) {
   assert.strictEqual(r.prize, 1000); assert.strictEqual(G.money - money >= 1000, true); assert.strictEqual(G.breederRank, 1); assert.ok(G.trophies.includes('G')); assert.strictEqual(m.week, 4);
   const r2 = T.finishCup(G, 0, 1, seeded(1)); assert.strictEqual(r2.prize, 100); assert.strictEqual(G.breederRank, 1, '負けても/再優勝でも上がりすぎない');
   T.finishCup(G, 1, 3, seeded(1)); assert.strictEqual(G.breederRank, 2);
-  G.breederRank = 7; T.finishCup(G, 7, 3, seeded(1)); assert.strictEqual(G.breederRank, 7, 'S級で頭打ち');
+  m.cupRank = 7; G.breederRank = 7; T.finishCup(G, 7, 3, seeded(1)); assert.strictEqual(m.cupRank, 7, 'S級で頭打ち');
+  // 新しいボールを育て始めると、またG級優勝から解放が必要
+  G.ranch = null; F.startRanch(G, 'japan', seeded(2)); assert.strictEqual(T.unlockedCups(G).length, 1, '新個体はG級のみ出場可'); assert.strictEqual(T.canEnterCup(G, 1), false, 'G級優勝前はF級不可');
 }
 // 7) 育成キャラ → 大会の通し (育成後のステータスで G級カップを戦える)
 {
