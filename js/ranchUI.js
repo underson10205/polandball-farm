@@ -87,7 +87,7 @@ window.PFRanch = (() => {
     if (!p) { info.textContent = selMerge.length ? 'もう1たいえらんでね' : ''; btn.disabled = true; return; }
     if (!p.ok) { info.innerHTML = `<b class="warn">${p.reason}</b>`; btn.disabled = true; return; }
     info.innerHTML = `<b>${p.a.name} ＋ ${p.b.name} ＝ <span style="color:${RANK_COLORS[p.result.rank]}">${p.result.name} (${p.result.rank}ランク)</span></b><br>` +
-      `ひきつぎ: ${STAT_KEYS.map((k) => STAT_NAMES[k] + '+' + p.bonus[k]).join(' ')}<br>技: ${p.skills.length ? p.skills.map((id) => PFSkills.BY_ID[id].name).join('、') : 'なし'}`;
+      `ひきつぎ(合計の10〜25%): ${STAT_KEYS.map((k) => STAT_NAMES[k] + '+' + p.bonusMin[k] + '〜' + p.bonusMax[k]).join(' ')}<br><small>※技は引き継がず、あたらしい国の固有技でスタート！</small>`;
     btn.disabled = false;
   }
   function renderHall() {
@@ -117,7 +117,7 @@ window.PFRanch = (() => {
       if (t < 1.3) { const k = Math.min(1, t / 1.1), e = k * k; FarmRenderer.drawBall(ctx, 60 + 120 * e, 130, 42, p.a.charId, { time: t, moving: true }); FarmRenderer.drawBall(ctx, 300 - 120 * e, 130, 42, p.b.charId, { time: t, moving: true }); }
       else if (t < 1.7) { ctx.fillStyle = `rgba(255,255,255,${Math.min(1, (t - 1.3) / 0.2)})`; ctx.fillRect(0, 0, 360, 220); }
       else { const k = Math.min(1, (t - 1.7) / 0.5), sc = 0.4 + 0.6 * (1 - Math.pow(1 - k, 3)); ctx.save(); ctx.translate(180, 130); ctx.scale(sc, sc); FarmRenderer.drawBall(ctx, 0, 0, 56, p.resultId, { mood: 'happy', time: t }); ctx.restore();
-        if (t > 2.3 && $('#mergeOk').hidden) { $('#mergeTxt').textContent = `${p.result.name}が うまれた！`; $('#mergeSub').innerHTML = `${p.result.rank}ランク ・ ${p.result.profileName}<br>${p.result.desc}`; $('#mergeOk').hidden = false; PFAudio.play('win'); } }
+        if (t > 2.3 && $('#mergeOk').hidden) { $('#mergeTxt').textContent = `${p.result.name}が うまれた！`; $('#mergeSub').innerHTML = `${p.result.rank}ランク ・ ${p.result.profileName}<br>✨ ステータス合計の <b>${res.ratePct}%</b> をひきついだ！<br>${p.result.desc}`; $('#mergeOk').hidden = false; PFAudio.play('win'); } }
       if ($('#modal').hidden) return; requestAnimationFrame(anim);
     })(t0);
     $('#mergeOk').onclick = () => { $('#modal').hidden = true; PFGo('ranch'); render(); };
@@ -198,7 +198,7 @@ window.PFRanch = (() => {
           ? `<span class="lack">${r.name}${r.need} (あと${r.lack}たりない)</span>`
           : `<span class="met">${r.name}${r.need} OK</span>`).join(' ');
       }
-      return `<div class="campRow"><div><span class="chip ${sk.type}">${sk.name}</span> <small>きょり:${rName} / 威力${sk.power} / 命中${sk.acc}% / ガッツ${sk.guts}</small></div><div class="campReq">${stHtml}</div></div>`;
+      return `<div class="campRow"><div><span class="chip ${sk.type}">${sk.owner ? '★固有 ' : ''}${sk.name}</span> <small>きょり:${rName} / 威力${sk.power} / 命中${sk.acc}% / ガッツ${sk.guts}</small></div><div class="campReq">${stHtml}</div></div>`;
     }).join('');
     const canGo = G.money >= pv.camp.cost && !G.ranch.injured;
     $('#modalCard').innerHTML = `<h2 style="text-align:center">✈️ ${pv.camp.name}</h2>

@@ -96,7 +96,7 @@
     return {
       uid: Date.now().toString(36) + ri(rng, 100, 999), charId, name: ch.name, week: 0,
       lifespan: ch.lifespan + ri(rng, -6, 6), stats, fatigue: 0, injured: 0,
-      skills: opts.skills ? opts.skills.slice() : ['tackle', 'spark'], equippedSkills: (opts.skills ? opts.skills.slice() : ['tackle', 'spark']), charm: false, fedMonth: -1, itemUsedWeek: -1,
+      skills: (opts.skills ? opts.skills.slice() : Skills.starterSkills(charId)), equippedSkills: (opts.skills ? opts.skills.slice() : Skills.starterSkills(charId)), charm: false, fedMonth: -1, itemUsedWeek: -1,
       invite: null, trainCount: 0, retiring: false, peakFlags: { near: false, on: false, end: false }, cupRank: 0, wonCups: [],
     };
   }
@@ -268,7 +268,7 @@
   function campPreview(G, campId) {
     const m = G.ranch; const camp = Skills.TRAINING_CAMPS.find((c) => c.id === campId); const rule = CAMP_RULES[campId];
     if (!m || !camp || !rule) return null;
-    const list = Skills.SKILLS.filter((s) => rule.filter(s)).map((s) => {
+    const list = Skills.skillsForChar(m.charId).filter((s) => !s.starter && (rule.filter(s) || (s.owner === m.charId && (rule.filter(s) || s.req[camp.focus])))).sort((a, b) => (b.owner ? 1 : 0) - (a.owner ? 1 : 0) || b.power - a.power).map((s) => {
       const learned = m.skills.includes(s.id);
       const reqs = Object.entries(s.req).map(([k, v]) => ({ key: k, name: STAT_NAMES[k], need: v, cur: m.stats[k], lack: Math.max(0, v - m.stats[k]) }));
       const canLearn = !learned && reqs.every((r) => r.lack === 0);
@@ -287,7 +287,7 @@
     G.money -= camp.cost; const msgs = [`${camp.name}へ修行にでかけた！`];
     rule.gain.forEach((k, i) => { const v = Math.round(ri(rng, 28, 40) * (i ? 0.6 : 1) * Math.max(0.7, growthMult(m)) * (k === 'lif' ? 2 : 1)); addStat(m, k, v); msgs.push(`${STAT_NAMES[k]}+${v}`); });
     m.fatigue = 0;
-    const cand = Skills.SKILLS.filter((s) => !m.skills.includes(s.id) && rule.filter(s) && Object.entries(s.req).every(([k, v]) => m.stats[k] >= v)).sort((a, b) => b.power - a.power);
+    const cand = Skills.skillsForChar(m.charId).filter((s) => !m.skills.includes(s.id) && (rule.filter(s) || (s.owner === m.charId && s.req[camp.focus])) && Object.entries(s.req).every(([k, v]) => m.stats[k] >= v)).sort((a, b) => (b.owner ? 1 : 0) - (a.owner ? 1 : 0) || b.power - a.power);
     let learned = null;
     if (cand.length) {
       learned = cand[0]; m.skills.push(learned.id);

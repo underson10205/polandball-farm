@@ -30,7 +30,7 @@
       <p>${c.desc}</p>${stats}
       <div class="stat"><span>じゅみょう</span><b style="width:auto">${c.lifespan}しゅう（${c.growthTypeName}）</b></div>
       <div class="stat"><span>ガッツ回復</span><b style="width:auto">${c.gutsSpeed.toFixed(1)}/秒（${c.gutsSpeedLabel}・固定）</b></div>
-      <h3>つくりかた</h3>${mk}<h3>つかいみち</h3>${used}<button class="close">とじる</button>`;
+      <h3>★この国の固有技</h3><div class="skills">${PFSkills.UNIQUE_SKILLS.filter((s) => s.owner === c.id).map((s) => `<span class="chip ${s.type}">${s.name} (${PFBattle.RANGE_NAMES[s.range]})</span>`).join('')}</div><h3>つくりかた</h3>${mk}<h3>つかいみち</h3>${used}<button class="close">とじる</button>`;
     $('#modalCard .top').appendChild(makeCanvas(c.id, 180));
     $('#modal').hidden = false; $('#modalCard .close').onclick = () => { $('#modal').hidden = true; };
   }

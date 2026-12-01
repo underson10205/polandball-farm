@@ -14,8 +14,8 @@ const gameWith = (...recs) => { const G = F.newGame(); recs.forEach((r) => { G.r
   const G = gameWith(rec('a', 'poland', 200, ['tackle', 'spark', 'headbutt', 'slam']), rec('b', 'lithuania', 100, ['tackle', 'spark', 'beam']));
   const p = M.preview(G, 'a', 'b');
   assert.ok(p.ok); assert.strictEqual(p.resultId, 'plc');
-  assert.strictEqual(p.bonus.pow, 30, '平均150の20%');
-  assert.deepStrictEqual(p.skills, ['slam', 'headbutt'], '威力の高い順に最大2つ・基本技は除く');
+  assert.strictEqual(p.bonusMin.pow, 30, '合計300の10%');
+  assert.strictEqual(p.bonusMax.pow, 75, '合計300の25%');
   assert.strictEqual(M.preview(G, 'b', 'a').resultId, 'plc', '順不同');
   assert.strictEqual(M.preview(G, 'a', 'a').ok, false); assert.strictEqual(M.preview(G, 'a', null).ok, false); assert.strictEqual(M.preview(G, 'a', 'zzz').ok, false);
   const G2 = gameWith(rec('x', 'poland', 100), rec('y', 'japan', 100));
@@ -28,7 +28,9 @@ const gameWith = (...recs) => { const G = F.newGame(); recs.forEach((r) => { G.r
   assert.ok(r.ok); assert.strictEqual(G.ranch.charId, 'plc'); assert.strictEqual(G.ranch.week, 0);
   assert.deepStrictEqual(G.retired.map((x) => x.uid), ['c'], '素材2体は卒業');
   assert.strictEqual(G.hall.length, 3, '殿堂入りには残る');
-  assert.strictEqual(G.ranch.stats.pow, BY_ID.plc.base.pow + 30); assert.strictEqual(G.mergeCount, 1); assert.ok(G.discovered.includes('plc'));
+  assert.ok(r.ratePct >= 10 && r.ratePct <= 25, '10〜25%引き継ぎ');
+  assert.strictEqual(G.ranch.stats.pow, BY_ID.plc.base.pow + r.bonus.pow);
+  assert.ok(G.ranch.skills.includes('u_plc_hussar') && !G.ranch.skills.includes('headbutt'), '技は引き継がず新キャラの固有技でスタート'); assert.strictEqual(G.mergeCount, 1); assert.ok(G.discovered.includes('plc'));
   assert.strictEqual(M.doMerge(G, 'c', 'a', seeded(1)).ok, false, '育成中は併合できない');
 }
 // 3) 失敗時は状態を変えない

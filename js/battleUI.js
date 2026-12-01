@@ -72,7 +72,7 @@ window.PFBattleUI = (() => {
       const tgtSide = ev.side === 'a' ? 'b' : 'a';
       const sk = ev.skill || { id: 'tackle', name: '', type: 'pow' };
       const dur = (sk.id === 'galaxy' || sk.id === 'meteor' || sk.id === 'slam') ? 0.95 : 0.72;
-      st.anims.push({ side: ev.side, tgt: tgtSide, skillId: sk.id, skillType: sk.type, hit: ev.type !== 'miss', crit: ev.type === 'crit', t: 0, dur });
+      st.anims.push({ side: ev.side, tgt: tgtSide, skillId: sk.id, skillType: sk.type, fx: sk.fx || null, range: sk.range || 'close', hit: ev.type !== 'miss', crit: ev.type === 'crit', t: 0, dur });
       st.banner = { text: `${b[ev.side].name} の ${sk.name}！`, color: sk.type === 'pow' ? '#ff6b6b' : '#4da6ff', t: 0, dur: 1.2 };
       st.texts.push({ side: tgtSide, t: 0, delay: dur * 0.42, text: ev.type === 'miss' ? 'MISS!' : (ev.type === 'crit' ? `CRITICAL! ${ev.dmg}` : `-${ev.dmg}`), color: ev.type === 'miss' ? '#ffffff' : (ev.type === 'crit' ? '#ffe14a' : '#ff4d4d'), skill: ev.type === 'miss' ? 'かわした！' : sk.name });
       if (ev.type !== 'miss') st.shake = 0.28;
@@ -136,7 +136,26 @@ window.PFBattleUI = (() => {
     const ip = Math.max(0, (p - 0.42) / 0.58);
     ctx.save();
 
-    if (a.skillId === 'galaxy') {
+    if (a.fx) {
+      // 国別固有技の風刺絵文字アニメーション（飛翔＋着弾炸裂！）
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      if (!impact) {
+        const fp = p / 0.42;
+        const fxX = sx + (tx - sx) * fp;
+        const fxY = y - Math.sin(fp * Math.PI) * (a.range === 'far' ? 70 : 34);
+        ctx.font = `${Math.round(36 + fp * 24)}px system-ui, "Noto Color Emoji", sans-serif`;
+        ctx.save(); ctx.translate(fxX, fxY); ctx.rotate(fp * Math.PI * 2 * dir); ctx.fillText(a.fx, 0, 0); ctx.restore();
+      } else {
+        ctx.globalAlpha = Math.max(0, 1 - ip);
+        ctx.font = `${Math.round(52 - ip * 16)}px system-ui, "Noto Color Emoji", sans-serif`;
+        for (let i = 0; i < 4; i++) {
+          const ang = (i / 4) * Math.PI * 2 + ip * 2;
+          const dist = 16 + ip * 62;
+          ctx.fillText(a.fx, tx + Math.cos(ang) * dist, y + Math.sin(ang) * dist * 0.7);
+        }
+        ctx.globalAlpha = 1;
+      }
+    } else if (a.skillId === 'galaxy') {
       // 星空暗転＋虹色極太レーザー
       ctx.fillStyle = `rgba(10, 14, 42, ${Math.sin(p * Math.PI) * 0.55})`;
       ctx.fillRect(0, 0, W, H);

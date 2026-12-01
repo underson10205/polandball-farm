@@ -10,7 +10,7 @@ window.PFVersus = (() => {
   function trialBalls() {
     return ['poland', 'prussia', 'japan'].map((id) => {
       const stats = PFTournament.enemyStats(id, 150, 1);
-      return { uid: 'trial-' + id, charId: id, name: BY_ID[id].name + '(おためし)', stats, skills: PFTournament.enemySkills(stats) };
+      return { uid: 'trial-' + id, charId: id, name: BY_ID[id].name + '(おためし)', stats, skills: PFTournament.enemySkills(stats, id) };
     });
   }
   const candidates = () => [...PFRanch.getState().hall, ...trialBalls()];

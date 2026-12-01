@@ -22,16 +22,19 @@
     return out;
   }
   // ステータスが条件を満たす技のうち、威力の高いもの(各タイプ上位)を使う
-  function enemySkills(stats) {
-    const ok = Skills.SKILLS.filter((s) => Object.entries(s.req).every(([k, v]) => stats[k] >= v));
+  function enemySkills(stats, charId) {
+    const pool = charId ? Skills.skillsForChar(charId) : Skills.COMMON_SKILLS;
+    const ok = pool.filter((s) => Object.entries(s.req).every(([k, v]) => stats[k] >= v));
+    const uniq = ok.filter((s) => s.owner === charId);
     const pick = (type) => ok.filter((s) => s.type === type).sort((a, b) => b.power - a.power).slice(0, 3);
-    return [...pick('pow'), ...pick('int')].map((s) => s.id);
+    const list = [...uniq, ...pick('pow'), ...pick('int')].map((s) => s.id);
+    return [...new Set(list)].slice(0, 6);
   }
   function makeEnemy(rankIdx, round, rng) {
     const cup = CUPS[rankIdx]; const pool = CHARACTERS.filter((c) => c.rankIndex === rankIdx);
     const ch = pool[ri(rng, 0, pool.length - 1)];
     const stats = enemyStats(ch.id, cup.target, ROUND_FACTOR[round]);
-    return { name: ch.name, charId: ch.id, stats, skills: enemySkills(stats), fatigue: 0, ai: cup.ai };
+    return { name: ch.name, charId: ch.id, stats, skills: enemySkills(stats, ch.id), fatigue: 0, ai: cup.ai };
   }
 
   const cupAvailable = (m) => !!m && !m.retiring && !m.injured && Farm.calendar(m.week).weekInMonth === 4;

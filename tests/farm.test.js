@@ -10,7 +10,7 @@ const always = (v) => () => v;
 // 1) 開始・暦
 {
   const G = F.newGame(); F.startRanch(G, 'poland', seeded(1));
-  assert.ok(G.ranch && G.ranch.skills.length === 2);
+  assert.ok(G.ranch && G.ranch.skills.length === 3);
   assert.deepStrictEqual(F.calendar(0), { year: 1, month: 1, weekInMonth: 1 });
   assert.deepStrictEqual(F.calendar(49), { year: 2, month: 1, weekInMonth: 2 });
   assert.throws(() => F.startRanch(G, 'japan', seeded(1)));
@@ -127,9 +127,9 @@ for (let seed = 1; seed <= 30; seed++) {
 {
   const G = F.newGame(); F.startRanch(G, 'poland', seeded(30));
   const m = G.ranch;
-  assert.deepStrictEqual(F.getEquippedSkills(m), ['tackle', 'spark']);
+  assert.deepStrictEqual(F.getEquippedSkills(m), ['tackle', 'spark', 'u_poland_plunger']);
   assert.ok(F.toggleEquipSkill(G, 'spark').ok, 'ひらめきを外せる');
-  assert.strictEqual(F.toggleEquipSkill(G, 'tackle').ok, false, '最後の1つは外せない');
+  assert.ok(F.toggleEquipSkill(G, 'u_poland_plunger').ok); assert.strictEqual(F.toggleEquipSkill(G, 'tackle').ok, false, '最後の1つは外せない');
   // 同じ距離(close)の4技を全部覚えさせてセット
   m.skills = ['tackle', 'headbutt', 'slam', 'treaty', 'spark'];
   m.equippedSkills = ['tackle', 'headbutt', 'slam', 'treaty'];

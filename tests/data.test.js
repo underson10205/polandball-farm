@@ -2,7 +2,7 @@
 const assert = require('assert');
 const { CHARACTERS, BY_ID, RANKS, STAT_KEYS } = require('../js/data/characters.js');
 const { RECIPES, findResult } = require('../js/data/recipes.js');
-const { SKILLS } = require('../js/data/skills.js');
+const { SKILLS, UNIQUE_SKILLS, STARTER_UNIQUE } = require('../js/data/skills.js');
 
 // 48体 / ID重複なし / ランク内訳
 assert.strictEqual(CHARACTERS.length, 48, '全48体');
@@ -41,4 +41,6 @@ assert.strictEqual(have.size, 48, `到達不可: ${CHARACTERS.filter((c) => !hav
 // 技
 assert.strictEqual(new Set(SKILLS.map((s) => s.id)).size, SKILLS.length);
 SKILLS.forEach((s) => assert.ok(['pow', 'int'].includes(s.type) && ['close', 'near', 'mid', 'far'].includes(s.range)));
+assert.strictEqual(UNIQUE_SKILLS.length, 96, '全48体x2固有技');
+CHARACTERS.forEach((c) => assert.ok(STARTER_UNIQUE[c.id], `初期固有技あり: ${c.id}`));
 console.log('OK: 48体 / 36レシピ / 全キャラ到達可能 / 技', SKILLS.length);
