@@ -6,8 +6,8 @@
 
 ## 進捗
 - [x] Phase 1: データ(48体/36レシピ/技)・レンダラー・図鑑・がっぺいシミュレーター
-- [x] Phase 2: 育成パート (トレ/休養/エサ/ショップ/修行/探検/引退) / [ ] Phase 3: バトル・大会 / [ ] Phase 4: 併合・殿堂入り / [ ] Phase 5: 通信対戦
+- [x] Phase 2: 育成パート (トレ/休養/エサ/ショップ/修行/探検/引退) / [x] Phase 3: バトル・大会(G〜S級カップ) / [ ] Phase 4: 併合・殿堂入り / [ ] Phase 5: 通信対戦
 
 ## 開発
-- テスト: `node tests/data.test.js && node tests/farm.test.js`、ブラウザE2E: `node tests/e2e.js`
+- テスト: `node tests/data.test.js && node tests/farm.test.js && node tests/battle.test.js`、ブラウザE2E: `node tests/e2e.js` `node tests/e2e_battle.js`
 - 起動: `python3 -m http.server` → `index.html`（`#dex` `#merge` で画面直指定）

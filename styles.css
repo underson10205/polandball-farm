@@ -48,3 +48,20 @@ button.big:disabled { background:#ddd; color:#888; box-shadow:none; cursor:defau
 .skills { margin-top:6px; } .chip { display:inline-block; font-size:12px; font-weight:900; border:2px solid var(--ink); border-radius:10px; padding:0 8px; margin:2px; }
 .chip.pow { background:#ffb3b3; } .chip.int { background:#b3d4ff; }
 .log { background:#fff; border:3px solid var(--ink); border-radius:12px; padding:6px 10px; max-height:180px; overflow:auto; font-size:13px; font-weight:700; }
+
+.battleHead { display:flex; gap:8px; align-items:flex-start; justify-content:space-between; margin-bottom:6px; }
+.hud { flex:1; background:#fff; border:3px solid var(--ink); border-radius:12px; padding:4px 8px; } .hud.right { text-align:right; }
+.hn { font-weight:900; font-size:14px; }
+.hbar, .gbar { position:relative; height:16px; background:#eee; border:2px solid var(--ink); border-radius:8px; overflow:hidden; margin:3px 0; }
+.hbar i, .gbar i { display:block; height:100%; } .gbar i { background:#ffb02b; } .gbar { height:12px; }
+.hbar b, .gbar b { position:absolute; inset:0; font-size:10px; text-align:center; line-height:12px; } .hbar b { line-height:12px; }
+.battleHead .mid { text-align:center; font-weight:900; font-size:12px; min-width:84px; } .timer { font-size:30px; line-height:1; }
+#battleCanvas { width:100%; height:auto; border:4px solid var(--ink); border-radius:14px; display:block; }
+.cmdPanel { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; align-items:flex-start; }
+#moveBtns { display:flex; flex-direction:column; gap:6px; } #skillBtns { flex:1; display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:6px; min-width:200px; }
+.cmdPanel button { font:inherit; font-weight:900; font-size:15px; padding:12px 10px; border:3px solid var(--ink); border-radius:12px; background:#ddd; cursor:pointer; touch-action:manipulation; }
+#moveBtns button { background:#d7e8ff; } .cmdPanel button:disabled { opacity:.45; cursor:default; }
+button.sk.pow { background:#ffb3b3; } button.sk.int { background:#b3d4ff; } button.sk.ready { box-shadow:0 0 0 3px #ffe14a, 0 3px 0 var(--ink); }
+button.sk small { display:block; font-size:10px; } .auto { font-weight:900; font-size:13px; align-self:center; }
+.over { position:fixed; inset:0; background:rgba(0,0,0,.5); display:flex; align-items:center; justify-content:center; z-index:30; } .over[hidden] { display:none; }
+.over .card { text-align:center; }

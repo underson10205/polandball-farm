@@ -31,6 +31,8 @@ window.PFRanch = (() => {
       Object.entries(F.FOODS).map(([id, f]) => `<button data-feed="${id}">${f.name}<small>${f.price}G/月1回</small></button>`).join('');
     $('#cCamp').innerHTML = PFSkills.TRAINING_CAMPS.map((c) => `<button ${dis} data-camp="${c.id}">${c.name}<small>${c.cost}G・4しゅう</small></button>`).join('');
     $('#cExplore').innerHTML = `<button ${m.invite && !m.injured ? '' : 'disabled'} data-act="explore">たんけんにいく<small>${m.invite ? '2しゅう' : '招待状なし(春・秋にとどく)'}</small></button>`;
+    const avail = PFTournament.cupAvailable(m);
+    $('#cCup').innerHTML = PFTournament.unlockedCups(G).map((c, i) => `<button ${avail ? '' : 'disabled'} data-cup="${i}">${c.name}${G.trophies.includes(c.rank) ? ' 🏆' : ''}<small>しょうきん${c.prize}G${avail ? '' : '・つぎは4しゅうめ'}</small></button>`).join('');
     const inv = Object.entries(G.items).filter(([, n]) => n > 0);
     $('#cShop').innerHTML = ['drink', 'medicine', 'charm'].map((id) => `<button data-buy="${id}">${F.ITEMS[id].name}<small>${F.ITEMS[id].price}G ${F.ITEMS[id].desc}</small></button>`).join('');
     $('#cItems').innerHTML = inv.length ? inv.map(([id, n]) => `<button data-use="${id}">${F.ITEMS[id].name} ×${n}<small>${F.ITEMS[id].desc}</small></button>` +
@@ -81,10 +83,30 @@ window.PFRanch = (() => {
     showStep();
   }
 
+  // 大会: 3回戦勝ち抜き。負けたら終了。終わったら1週間経過
+  function cupFlow(rankIdx) {
+    const m = G.ranch, cup = PFTournament.CUPS[rankIdx]; let round = 0, won = 0;
+    const next = () => {
+      const enemy = PFTournament.makeEnemy(rankIdx, round, rng);
+      PFBattleUI.start({
+        title: `${cup.name} ${PFTournament.ROUND_NAMES[round]} vs ${enemy.name}`,
+        player: { charId: m.charId, name: m.name, stats: m.stats, skills: m.skills, fatigue: m.fatigue }, enemy,
+        onEnd: (win) => {
+          if (win) { won++; round++; }
+          if (win && round < 3) { log([`${PFTournament.ROUND_NAMES[round - 1]}とっぱ！`]); return next(); }
+          const res = PFTournament.finishCup(G, rankIdx, won, rng); log(res.msgs); save();
+          PFGo('ranch'); checkRetire(); render();
+        },
+      });
+    };
+    next();
+  }
+
   function bind() {
     $('#screen-ranch').addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b || b.disabled || !G.ranch) return;
       if (b.dataset.t) { const r = F.doTrain(G, b.dataset.t, rng); afterAction(r, r.kind); }
+      else if (b.dataset.cup) { if (confirm('大会に出る？ (3かいせんかちぬき・おわると1しゅうたつ)')) cupFlow(+b.dataset.cup); }
       else if (b.dataset.act === 'rest') afterAction(F.doRest(G, rng));
       else if (b.dataset.act === 'explore') exploreFlow();
       else if (b.dataset.feed) afterAction(F.doFeed(G, b.dataset.feed, rng));

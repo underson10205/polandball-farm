@@ -51,12 +51,24 @@
         <h3>やすむ・エサ</h3><div id="cOther" class="btns"></div>
         <h3>修行（技をおぼえる）</h3><div id="cCamp" class="btns"></div>
         <h3>たんけん</h3><div id="cExplore" class="btns"></div>
+        <h3>大会（月の4しゅうめにひらかれる）</h3><div id="cCup" class="btns"></div>
         <h3>ショップ</h3><div id="cShop" class="btns"></div>
         <h3>もちもの</h3><div id="cItems" class="btns"></div>
       </div>
       <h3>できごと</h3><div id="ranchLog" class="log"></div>
       <button id="resetBtn" class="close" style="background:#eee">セーブデータをけす</button>
     </div>
+  </section>
+
+  <section id="screen-battle" class="screen">
+    <div class="battleHead"><div id="hudA" class="hud"></div><div class="mid"><div id="battleTitle"></div><div id="battleTimer" class="timer">60</div><div id="distLabel"></div></div><div id="hudB" class="hud right"></div></div>
+    <canvas id="battleCanvas" width="640" height="300"></canvas>
+    <div class="cmdPanel">
+      <div id="moveBtns"><button data-dir="-1">◀ ちかづく</button><button data-dir="1">はなれる ▶</button></div>
+      <div id="skillBtns"></div>
+      <label class="auto"><input type="checkbox" id="autoToggle"> おまかせ</label>
+    </div>
+    <div id="battleOver" class="over" hidden><div class="card"><h2 id="battleOverText"></h2><p id="battleOverSub"></p><button id="battleOverBtn" class="close">つぎへ</button></div></div>
   </section>
 
   <section id="screen-merge" class="screen">
@@ -79,9 +91,13 @@
 <script src="js/data/skills.js"></script>
 <script src="js/polandballRenderer.js"></script>
 <script src="js/farmRenderer.js"></script>
+<script src="js/audio.js"></script>
 <script src="js/farmEngine.js"></script>
+<script src="js/battleEngine.js"></script>
+<script src="js/tournament.js"></script>
 <script src="js/exploreEngine.js"></script>
 <script src="js/storage.js"></script>
+<script src="js/battleUI.js"></script>
 <script src="js/ranchUI.js"></script>
 <script src="js/main.js"></script>
 </body>

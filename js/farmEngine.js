@@ -75,7 +75,7 @@
       invite: null, trainCount: 0, retiring: false,
     };
   }
-  function newGame() { return { money: 3000, items: {}, ranch: null, retired: [], hall: [], discovered: [] }; }
+  function newGame() { return { money: 3000, items: {}, ranch: null, retired: [], hall: [], discovered: [], breederRank: 0, trophies: [] }; }
 
   function startRanch(G, charId, rng, opts) {
     if (G.ranch) throw new Error('すでにそだてちゅうです');

@@ -1,0 +1,79 @@
+// バトル・大会テスト: node tests/battle.test.js
+const assert = require('assert');
+const B = require('../js/battleEngine.js');
+const T = require('../js/tournament.js');
+const F = require('../js/farmEngine.js');
+
+function seeded(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+const fighter = (charId, target, skills, fatigue) => ({ charId, stats: T.enemyStats(charId, target, 1), skills: skills || T.enemySkills(T.enemyStats(charId, target, 1)), fatigue: fatigue || 0 });
+
+// 1) 距離・ガッツ・技の使用条件
+{
+  const b = B.createBattle({ a: { charId: 'poland', stats: T.enemyStats('poland', 200, 1), skills: ['tackle', 'spark'] }, b: fighter('japan', 200), rng: seeded(1), ai: { a: null, b: null } });
+  assert.strictEqual(b.dist, 1);
+  assert.strictEqual(B.act(b, 'a', { type: 'skill', id: 'tackle' }), false, 'たいあたりは近距離のみ');
+  assert.strictEqual(B.act(b, 'a', { type: 'skill', id: 'spark' }), true, 'ひらめきは中距離で撃てる');
+  assert.ok(b.a.guts < 40 && b.a.busy > 0);
+  assert.strictEqual(B.act(b, 'a', { type: 'move', dir: -1 }), false, 'ビジー中は動けない');
+  B.step(b, 2); assert.ok(b.a.busy === 0 && b.a.guts > 40 - 12, 'ガッツ自然回復');
+  assert.ok(B.act(b, 'a', { type: 'move', dir: -1 })); assert.strictEqual(b.dist, 0);
+  B.step(b, 1); assert.ok(B.act(b, 'a', { type: 'move', dir: 1 }) && b.dist === 1);
+  b.a.busy = 0; b.a.guts = 0; assert.strictEqual(B.act(b, 'a', { type: 'skill', id: 'spark' }), false, 'ガッツ不足');
+  assert.strictEqual(B.act(b, 'a', { type: 'move', dir: 1 }) && B.act(b, 'a', { type: 'move', dir: 1 }), false, '遠より先へは行けない');
+}
+// 2) ノックバック・ガッツダウン・ダメージ下限・KO判定
+{
+  const b = B.createBattle({ a: { charId: 'prussia', stats: T.enemyStats('prussia', 300, 1), skills: ['slam'], guts: 99 }, b: fighter('poland', 100, ['tackle']), rng: () => 0.0, ai: { a: null, b: null }, startDist: 0 });
+  assert.ok(B.act(b, 'a', { type: 'skill', id: 'slam' })); assert.strictEqual(b.dist, 1, '吹き飛ばし');
+  assert.ok(b.b.hp < b.b.maxHp);
+  const c = B.createBattle({ a: { charId: 'poland', stats: T.enemyStats('poland', 1, 1), skills: ['tackle'], guts: 99 }, b: fighter('poland', 999, ['tackle']), rng: () => 0.0, ai: { a: null, b: null }, startDist: 0 });
+  B.act(c, 'a', { type: 'skill', id: 'tackle' }); assert.ok(c.b.maxHp - c.b.hp >= 1, '最低1ダメージ');
+  const k = B.createBattle({ a: fighter('earthball', 800), b: fighter('poland', 50), rng: seeded(3), ai: { a: 3, b: 1 } });
+  B.simulate(k); assert.ok(k.over && k.winner === 'a' && k.reason === 'ko');
+}
+// 3) 時間切れ: HP割合で勝敗、同じなら引き分け
+{
+  const b = B.createBattle({ a: fighter('poland', 100, ['tackle']), b: fighter('poland', 100, ['tackle']), rng: seeded(5), ai: { a: null, b: null }, limit: 5 });
+  B.simulate(b); assert.strictEqual(b.winner, 'draw'); assert.strictEqual(b.reason, 'time');
+  b.over = false; b.t = 0; b.b.hp = 1; B.step(b, 6); assert.strictEqual(b.winner, 'a');
+}
+// 4) AI同士は必ず60秒以内に終わり、決定論的
+{
+  for (let s = 1; s <= 20; s++) { const b = B.createBattle({ a: fighter('france', 200), b: fighter('japan', 200), rng: seeded(s), ai: { a: 2, b: 2 } }); B.simulate(b); assert.ok(b.over && b.t <= 60.2); }
+  const r = (s) => { const b = B.createBattle({ a: fighter('france', 200), b: fighter('japan', 200), rng: seeded(s), ai: { a: 2, b: 2 } }); B.simulate(b); return [b.winner, b.a.hp, b.b.hp, b.t].join(); };
+  assert.strictEqual(r(42), r(42));
+}
+// 5) バランス: 同格はほぼ五分、格上は勝ちやすく、疲労はマイナス
+function winRate(aTarget, bTarget, n, fatA) {
+  let w = 0, d = 0;
+  for (let s = 1; s <= n; s++) {
+    const b = B.createBattle({ a: fighter('poland', aTarget, null, fatA), b: fighter('poland', bTarget), rng: seeded(s * 31), ai: { a: 2, b: 2 } });
+    B.simulate(b); if (b.winner === 'a') w++; else if (b.winner === 'draw') d += 0.5;
+  } return (w + d) / n;
+}
+{
+  const even = winRate(300, 300, 400), strong = winRate(450, 300, 200), weak = winRate(200, 300, 200), tired = winRate(300, 300, 400, 100);
+  console.log('勝率 同格', even.toFixed(2), '1.5倍', strong.toFixed(2), '0.67倍', weak.toFixed(2), 'ひろう100', tired.toFixed(2));
+  assert.ok(even > 0.35 && even < 0.65, '同格は五分'); assert.ok(strong > 0.8, '格上が勝つ'); assert.ok(weak < 0.2, '格下は負ける'); assert.ok(tired < even - 0.1, '疲労で不利');
+}
+// 6) 大会: 敵生成・賞金・ブリーダーランク・週経過
+{
+  T.CUPS.forEach((c, i) => [0, 1, 2].forEach((r) => { const e = T.makeEnemy(i, r, seeded(i * 3 + r)); assert.ok(e.skills.length >= 2 && Object.values(e.stats).every((v) => v >= 1 && v <= 999), `${c.rank} r${r}`); }));
+  const G = F.newGame(); F.startRanch(G, 'poland', seeded(1)); const m = G.ranch;
+  assert.strictEqual(T.cupAvailable(m), false); m.week = 3; assert.strictEqual(T.cupAvailable(m), true); m.injured = 1; assert.strictEqual(T.cupAvailable(m), false); m.injured = 0;
+  assert.strictEqual(T.unlockedCups(G).length, 1);
+  const money = G.money; const r = T.finishCup(G, 0, 3, seeded(1));
+  assert.strictEqual(r.prize, 1000); assert.strictEqual(G.money - money >= 1000, true); assert.strictEqual(G.breederRank, 1); assert.ok(G.trophies.includes('G')); assert.strictEqual(m.week, 4);
+  const r2 = T.finishCup(G, 0, 1, seeded(1)); assert.strictEqual(r2.prize, 100); assert.strictEqual(G.breederRank, 1, '負けても/再優勝でも上がりすぎない');
+  T.finishCup(G, 1, 3, seeded(1)); assert.strictEqual(G.breederRank, 2);
+  G.breederRank = 7; T.finishCup(G, 7, 3, seeded(1)); assert.strictEqual(G.breederRank, 7, 'S級で頭打ち');
+}
+// 7) 育成キャラ → 大会の通し (育成後のステータスで G級カップを戦える)
+{
+  const rng = seeded(11); const G = F.newGame(); F.startRanch(G, 'prussia', rng);
+  for (let i = 0; i < 60; i++) { const m = G.ranch; if (m.injured || m.fatigue > 55) F.doRest(G, rng); else F.doTrain(G, ['h_pow', 'dumbbell', 'log', 'run', 'h_def'][i % 5], rng); }
+  const m = G.ranch; let w = 0;
+  for (let s = 1; s <= 40; s++) { const e = T.makeEnemy(0, 1, seeded(s)); const b = B.createBattle({ a: { charId: m.charId, stats: m.stats, skills: m.skills, fatigue: 0 }, b: e, rng: seeded(s), ai: { a: 2, b: e.ai } }); B.simulate(b); if (b.winner === 'a') w++; }
+  console.log('60週育成プロイセン vs G級準決勝 勝率', (w / 40).toFixed(2), 'pow', m.stats.pow, 'lif', m.stats.lif); assert.ok(w / 40 > 0.3, '育成すればG級は戦える');
+}
+console.log('OK: バトル・大会');
