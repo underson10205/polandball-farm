@@ -51,7 +51,7 @@
       const curLv = (m && m.cupRank) || 0;
       if (m && rankIdx === curLv && rankIdx < CUPS.length - 1) { m.cupRank = rankIdx + 1; G.breederRank = Math.max(G.breederRank || 0, m.cupRank); msgs.push(`🎖️ ランクアップ！ ${CUPS[rankIdx + 1].name}にでられるようになった！`); }
     }
-    if (m) { m.fatigue = Math.min(100, m.fatigue + 15); msgs.push(...Farm.advanceWeeks(G, 1, rng)); }
+    if (m) { m.fatigue = 0; msgs.push(...Farm.advanceWeeks(G, 1, rng)); }
     return { prize, msgs };
   }
 

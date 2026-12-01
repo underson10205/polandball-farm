@@ -20,7 +20,6 @@ window.PFRanch = (() => {
     $('#rInfo').innerHTML = `<div class="rname">${m.name} <span class="rk" style="background:${RANK_COLORS[ch.rank]}">${ch.rank}</span></div>
       <div>${cal.year}ねん${cal.month}がつ${cal.weekInMonth}しゅうめ ・ ${st.name}（${ch.growthTypeName}）</div>
       <div class="stat"><span>じゅみょう</span>${bar(m.week, m.lifespan, '#7bd88f')}<b>${m.week}/${m.lifespan}</b></div>
-      <div class="stat"><span>ひろう</span>${bar(m.fatigue, 100, m.fatigue > 70 ? '#e33' : '#ffa62b')}<b>${m.fatigue}</b></div>
       <div>💰 ${G.money}G ${m.injured ? `<b class="warn">🤕ケガ(あと${m.injured}しゅう)</b>` : ''} ${m.charm ? '🍀おまもり' : ''} ${m.invite ? '🗺️招待状あり' : ''}</div>`;
     const toastHtml = lastToast ? `<div class="rToast ${lastToast.kind || ''}">${lastToast.text}</div>` : '';
     $('#rStats').innerHTML = toastHtml + STAT_KEYS.map((k) => {
@@ -34,8 +33,7 @@ window.PFRanch = (() => {
     const dis = m.injured ? 'disabled' : '';
     $('#cLight').innerHTML = F.LIGHT.map((t) => `<button ${dis} data-t="${t.id}">${t.name}<small>${STAT_NAMES[t.main]}</small></button>`).join('');
     $('#cHeavy').innerHTML = F.HEAVY.map((t) => `<button class="heavy" ${dis} data-t="${t.id}">${t.name}<small>${STAT_NAMES[t.main]}↑${STAT_NAMES[t.down]}↓</small></button>`).join('');
-    $('#cOther').innerHTML = `<button data-act="rest">やすむ<small>ひろう-50</small></button>` +
-      Object.entries(F.FOODS).map(([id, f]) => `<button data-feed="${id}">${f.name}<small>${f.price}G/月1回</small></button>`).join('');
+    $('#cOther').innerHTML = `<button data-act="rest">やすむ<small>1しゅうやすむ</small></button>`;
     $('#cCamp').innerHTML = PFSkills.TRAINING_CAMPS.map((c) => `<button ${dis} data-camp="${c.id}">${c.name}<small>${c.cost}G・4しゅう</small></button>`).join('');
     $('#cExplore').innerHTML = `<button ${m.invite && !m.injured ? '' : 'disabled'} data-act="explore">たんけんにいく<small>${m.invite ? '2しゅう' : '招待状なし(春・秋にとどく)'}</small></button>`;
     const avail = PFTournament.cupAvailable(m);
@@ -46,8 +44,8 @@ window.PFRanch = (() => {
       const sub = !unlocked ? `🔒 ${PFTournament.CUPS[i - 1].name}ゆうしょうでかいほう` : `しょうきん${c.prize}G${avail ? '' : '・つぎは4しゅうめ'}`;
       return `<button ${canGo ? '' : 'disabled'} data-cup="${i}">${c.name}${myWon.includes(c.rank) ? ' 🏆' : ''}<small>${sub}</small></button>`;
     }).join('');
-    const inv = Object.entries(G.items).filter(([, n]) => n > 0);
-    $('#cShop').innerHTML = ['drink', 'medicine', 'charm'].map((id) => `<button data-buy="${id}">${F.ITEMS[id].name}<small>${F.ITEMS[id].price}G ${F.ITEMS[id].desc}</small></button>`).join('');
+    const inv = Object.entries(G.items).filter(([id, n]) => n > 0 && F.ITEMS[id]);
+    $('#cShop').innerHTML = [...Object.keys(F.STAT_ITEMS), 'medicine', 'charm'].map((id) => `<button data-buy="${id}">${F.ITEMS[id].name}<small>${F.ITEMS[id].price}G ${F.ITEMS[id].desc}</small></button>`).join('');
     const itemDis = m.itemUsedWeek === m.week ? 'disabled' : '';
     $('#cItems').innerHTML = inv.length ? inv.map(([id, n]) => `<button ${itemDis} data-use="${id}">${F.ITEMS[id].name} ×${n}<small>${itemDis ? 'こんしゅうはもうつかったよ' : F.ITEMS[id].desc}</small></button>` +
       (id === 'ancient_gem' ? `<button data-sell="1">ほうせきをうる<small>+${F.ITEMS.ancient_gem.sell}G</small></button>` : '')).join('') : '<em>アイテムなし</em>';
@@ -259,7 +257,7 @@ window.PFRanch = (() => {
       else if (b.dataset.feed) afterAction(F.doFeed(G, b.dataset.feed, rng));
       else if (b.dataset.camp) campModal(b.dataset.camp);
       else if (b.dataset.buy) { log(F.buy(G, b.dataset.buy).msgs); render(); }
-      else if (b.dataset.use) { log(F.useItem(G, b.dataset.use).msgs); render(); }
+      else if (b.dataset.use) { const r = F.useItem(G, b.dataset.use, rng); afterAction(r, r.ok ? 'great' : ''); }
       else if (b.dataset.sell) { log(F.sellGem(G).msgs); render(); }
     });
     $('#mergeBtn').onclick = mergeFlow;
@@ -268,7 +266,7 @@ window.PFRanch = (() => {
     const cv = $('#ranchCanvas');
     (function loop(t) {
       if (G.ranch && !$('#screen-ranch').hidden && $('#screen-ranch').classList.contains('show')) {
-        const m = G.ranch; let mood = (m.injured || m.fatigue > 75) ? 'hurt' : 'normal';
+        const m = G.ranch; let mood = m.injured ? 'hurt' : 'normal';
         if (tempMood && performance.now() < tempMoodUntil) mood = tempMood;
         FarmRenderer.renderToCanvas(cv, m.charId, mood, t / 1000);
       }

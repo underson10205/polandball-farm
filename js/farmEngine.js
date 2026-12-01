@@ -33,13 +33,21 @@
     good: { name: 'おいしいエサ', price: 200, fatigue: 20, stat: 3 },
     premium: { name: 'こうきゅうエサ', price: 600, fatigue: 30, stat: 6 },
   };
+  const STAT_ITEMS = {
+    food_lif: { name: '🍎 げんきリンゴ', price: 400, stat: 'lif', min: 4, max: 8, desc: 'ライフが4〜8あがる' },
+    food_pow: { name: '🍖 パワーおにく', price: 400, stat: 'pow', min: 2, max: 5, desc: 'ちからが2〜5あがる' },
+    food_int: { name: '📚 ちえのビスケット', price: 400, stat: 'int', min: 2, max: 5, desc: 'かしこさが2〜5あがる' },
+    food_ski: { name: '🎯 ねらいキャンディ', price: 400, stat: 'ski', min: 2, max: 5, desc: 'めいちゅうが2〜5あがる' },
+    food_spd: { name: '⚡ はやあしゼリー', price: 400, stat: 'spd', min: 2, max: 5, desc: 'かいひが2〜5あがる' },
+    food_def: { name: '🛡️ かちかちせんべい', price: 400, stat: 'def', min: 2, max: 5, desc: 'じょうぶさが2〜5あがる' },
+  };
   const ITEMS = {
-    drink: { name: 'げんきドリンク', price: 300, desc: 'ひろうを35かいふく' },
-    medicine: { name: 'ケガのくすり', price: 500, desc: 'ケガがすぐなおる' },
-    charm: { name: 'トレーニングおまもり', price: 800, desc: 'つぎのトレーニングがだいせいこう' },
-    goldapple: { name: 'こがねのリンゴ', price: 0, desc: 'じゅみょうが8しゅうのびる (ひばい品)' },
-    star_shard: { name: 'ほしのかけら', price: 0, desc: 'ぜんステータス+15 (ひばい品)' },
-    ancient_gem: { name: 'こだいのほうせき', price: 0, desc: 'うるとおかねになる (ひばい品)', sell: 2500 },
+    ...STAT_ITEMS,
+    medicine: { name: '💊 ケガのくすり', price: 300, desc: 'ケガがすぐなおる' },
+    charm: { name: '🍀 トレーニングおまもり', price: 800, desc: 'つぎのトレーニングがだいせいこう' },
+    goldapple: { name: '🍏 こがねのリンゴ', price: 0, desc: 'じゅみょうが8しゅうのびる (ひばい品)' },
+    star_shard: { name: '⭐ ほしのかけら', price: 0, desc: 'ぜんステータス+15 (ひばい品)' },
+    ancient_gem: { name: '💎 こだいのほうせき', price: 0, desc: 'うるとおかねになる (ひばい品)', sell: 2500 },
   };
   const CAMP_RULES = {
     europe: { gain: ['pow', 'def'], filter: (s) => s.type === 'pow' },
@@ -171,8 +179,8 @@
     G.ranch = null; return rec;
   }
 
-  function failChance(f) { return f < 30 ? 0.02 : 0.02 + (f - 30) / 70 * 0.45; }
-  function injuryChance(f, heavy) { return f < 60 ? 0 : (f - 60) / 40 * 0.2 * (heavy ? 1.3 : 1); }
+  function failChance(f, heavy) { return heavy ? 0.06 : 0; }
+  function injuryChance(f, heavy) { return heavy ? 0.03 : 0; }
 
   function doTrain(G, trainId, rng) {
     const m = G.ranch; const msgs = [];
@@ -183,16 +191,16 @@
     const heavy = !!t.sub; const fat0 = m.fatigue;
     let kind = 'normal';
     if (rng() < injuryChance(fat0, heavy)) kind = 'injury';
-    else if (rng() < failChance(fat0)) kind = 'fail';
-    else if (m.charm || rng() < (fat0 < 40 ? 0.1 : 0.05)) kind = 'great';
+    else if (rng() < failChance(fat0, heavy)) kind = 'fail';
+    else if (m.charm || rng() < 0.12) kind = 'great';
     if (kind !== 'injury' && kind !== 'fail') m.charm = false; // おまもりは成功時に消費
     const gains = {}; let injuryWeeks = 0;
     const full = heavy ? ri(rng, 25, 30) : ri(rng, 12, 16);
-    m.fatigue = clamp(m.fatigue + (kind === 'fail' || kind === 'injury' ? Math.round(full / 2) : full), 0, 100);
+    m.fatigue = 0; // 疲労は廃止
     if (kind === 'injury') {
       injuryWeeks = ri(rng, 1, 2); msgs.push(`${t.name}でケガをしてしまった… (${injuryWeeks}しゅう休み)`);
     } else if (kind === 'fail') {
-      msgs.push(`${t.name}は しっぱい…。ひろうでうまくいかない！`);
+      msgs.push(`${t.name}は しっぱい…。つぎはがんばろう！`);
     } else {
       const greatMul = kind === 'great' ? 1.5 : 1;
       const calc = (a, b, k) => Math.max(1, Math.round(ri(rng, a, b) * growthMult(m, k) * greatMul * (k === 'lif' ? 2 : 1)));
@@ -238,17 +246,22 @@
     if (!G.items.ancient_gem) return { ok: false, msgs: [] };
     G.items.ancient_gem -= 1; G.money += ITEMS.ancient_gem.sell; return { ok: true, msgs: [`こだいのほうせきを${ITEMS.ancient_gem.sell}Gでうった！`] };
   }
-  function useItem(G, id) {
+  function useItem(G, id, rng = Math.random) {
     const m = G.ranch; if (!m || !G.items[id]) return { ok: false, msgs: ['もっていない'] };
     if (m.itemUsedWeek === m.week) return { ok: false, msgs: ['アイテムは1しゅうに1かいまでだよ！'] };
-    const msgs = [];
-    if (id === 'drink') { m.fatigue = clamp(m.fatigue - 35, 0, 100); msgs.push('げんきドリンク！ ひろう-35'); }
+    const msgs = [], gains = {};
+    if (STAT_ITEMS[id]) {
+      const it = STAT_ITEMS[id];
+      const v = ri(rng, it.min, it.max);
+      addStat(m, it.stat, v); gains[it.stat] = v;
+      msgs.push(`${it.name}！ ${STAT_NAMES[it.stat]}+${v}`);
+    }
     else if (id === 'medicine') { if (!m.injured) return { ok: false, msgs: ['ケガをしていない'] }; m.injured = 0; msgs.push('ケガがなおった！'); }
     else if (id === 'charm') { if (m.charm) return { ok: false, msgs: ['すでにおまもりをつけている'] }; m.charm = true; msgs.push('つぎのトレーニングはだいせいこうまちがいなし！'); }
     else if (id === 'goldapple') { m.lifespan += 8; msgs.push('じゅみょうが8しゅうのびた！'); }
-    else if (id === 'star_shard') { STAT_KEYS.forEach((k) => addStat(m, k, 15)); msgs.push('ぜんステータス+15！'); }
+    else if (id === 'star_shard') { STAT_KEYS.forEach((k) => { addStat(m, k, 15); gains[k] = 15; }); msgs.push('ぜんステータス+15！'); }
     else return { ok: false, msgs: ['ここでは使えない'] };
-    G.items[id] -= 1; m.itemUsedWeek = m.week; return { ok: true, msgs };
+    G.items[id] -= 1; m.itemUsedWeek = m.week; return { ok: true, gains, msgs };
   }
 
   // 修行先で覚えられる技・必要ステータス・不足分を一覧で返す
@@ -273,7 +286,7 @@
     if (G.money < camp.cost) return { ok: false, msgs: ['おかねがたりない！'] };
     G.money -= camp.cost; const msgs = [`${camp.name}へ修行にでかけた！`];
     rule.gain.forEach((k, i) => { const v = Math.round(ri(rng, 28, 40) * (i ? 0.6 : 1) * Math.max(0.7, growthMult(m)) * (k === 'lif' ? 2 : 1)); addStat(m, k, v); msgs.push(`${STAT_NAMES[k]}+${v}`); });
-    m.fatigue = clamp(m.fatigue + 30, 0, 100);
+    m.fatigue = 0;
     const cand = Skills.SKILLS.filter((s) => !m.skills.includes(s.id) && rule.filter(s) && Object.entries(s.req).every(([k, v]) => m.stats[k] >= v)).sort((a, b) => b.power - a.power);
     let learned = null;
     if (cand.length) {
@@ -288,6 +301,6 @@
     return { ok: true, learned, msgs };
   }
 
-  const api = { LIGHT, HEAVY, FOODS, ITEMS, STAGES, CAP, calendar, stageOf, growthMult, newGame, newMonster, startRanch, advanceWeeks, finalizeRetire, doTrain, doRest, doFeed, buy, sellGem, useItem, goCamp, campPreview, getEquippedSkills, toggleEquipSkill, MAX_EQUIP_PER_RANGE, failChance, injuryChance, CAMP_RULES };
+  const api = { LIGHT, HEAVY, FOODS, ITEMS, STAT_ITEMS, STAGES, CAP, calendar, stageOf, growthMult, newGame, newMonster, startRanch, advanceWeeks, finalizeRetire, doTrain, doRest, doFeed, buy, sellGem, useItem, goCamp, campPreview, getEquippedSkills, toggleEquipSkill, MAX_EQUIP_PER_RANGE, failChance, injuryChance, CAMP_RULES };
   if (isNode) module.exports = api; else root.PFFarm = api;
 })(typeof window !== 'undefined' ? window : globalThis);

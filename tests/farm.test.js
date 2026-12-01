@@ -19,19 +19,19 @@ const always = (v) => () => v;
 {
   const G = F.newGame(); F.startRanch(G, 'poland', seeded(2)); const m = G.ranch; const before = m.stats.pow;
   const r = F.doTrain(G, 'dumbbell', always(0.5)); // 0.5: 失敗/ケガ/大成功にならない値
-  assert.strictEqual(r.kind, 'normal'); assert.ok(m.stats.pow > before); assert.ok(m.fatigue >= 12 && m.fatigue <= 16); assert.strictEqual(m.week, 1);
+  assert.strictEqual(r.kind, 'normal'); assert.ok(m.stats.pow > before); assert.strictEqual(m.fatigue, 0, '疲労は廃止'); assert.strictEqual(m.week, 1);
 }
 // 3) 重トレ: メイン・サブ増、対応ステ減
 {
   const G = F.newGame(); F.startRanch(G, 'poland', seeded(3)); const m = G.ranch; const s0 = { ...m.stats };
   F.doTrain(G, 'h_pow', always(0.5));
-  assert.ok(m.stats.pow > s0.pow && m.stats.lif > s0.lif && m.stats.spd < s0.spd); assert.ok(m.fatigue >= 25);
+  assert.ok(m.stats.pow > s0.pow && m.stats.lif > s0.lif && m.stats.spd < s0.spd); assert.strictEqual(m.fatigue, 0);
 }
 // 4) 大成功 / 失敗 / ケガ / おまもり
 {
   const G = F.newGame(); F.startRanch(G, 'poland', seeded(4)); G.ranch.fatigue = 0;
   assert.strictEqual(F.doTrain(G, 'run', always(0.05)).kind, 'great');
-  G.ranch.fatigue = 90; assert.strictEqual(F.doTrain(G, 'run', always(0.01)).kind, 'injury');
+  assert.strictEqual(F.doTrain(G, 'h_pow', always(0.01)).kind, 'injury', '重トレは低確率でケガ');
   assert.ok(G.ranch.injured >= 1);
   assert.strictEqual(F.doTrain(G, 'run', always(0.5)).ok, false, 'ケガ中はトレ不可');
   assert.strictEqual(F.goCamp(G, 'europe', always(0.5)).ok, false, 'ケガ中は修行不可');
@@ -45,7 +45,7 @@ const always = (v) => () => v;
   const G = F.newGame(); F.startRanch(G, 'poland', seeded(5)); G.ranch.fatigue = 80;
   F.doRest(G, always(0.5)); assert.ok(G.ranch.fatigue <= 35);
   assert.ok(F.doFeed(G, 'good', always(0.5)).ok); assert.strictEqual(F.doFeed(G, 'good', always(0.5)).ok, false, '月1回');
-  const money = G.money; assert.ok(F.buy(G, 'drink').ok); assert.strictEqual(G.money, money - 300);
+  const money = G.money; assert.ok(F.buy(G, 'food_pow').ok); assert.strictEqual(G.money, money - 400); const p0 = G.ranch.stats.pow; const ur = F.useItem(G, 'food_pow', always(0.5)); assert.ok(ur.ok && G.ranch.stats.pow >= p0 + 2 && G.ranch.stats.pow <= p0 + 5, 'パワーおにくで2〜5アップ');
   G.money = 0; assert.strictEqual(F.buy(G, 'charm').ok, false);
   assert.strictEqual(F.buy(G, 'goldapple').ok, false, '非売品');
 }

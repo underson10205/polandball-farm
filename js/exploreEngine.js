@@ -38,9 +38,9 @@
     if (win) {
       ex.wins += 1; const money = ri(rng, 200, 500) * (1 + rank * 0.5) | 0; G.money += money;
       msgs.push(`${opt.label}…せいこう！ ${money}G見つけた`);
-      if (rng() < 0.25) { G.items.drink = (G.items.drink || 0) + 1; msgs.push('げんきドリンクをひろった！'); }
+      if (rng() < 0.3) { const ks = Object.keys(Farm.STAT_ITEMS); const k = ks[ri(rng, 0, ks.length - 1)]; G.items[k] = (G.items[k] || 0) + 1; msgs.push(`${Farm.ITEMS[k].name}をひろった！`); }
     } else {
-      m.fatigue = Math.min(100, m.fatigue + 10); msgs.push(`${opt.label}…しっぱい！ ひろう+10`);
+      msgs.push(`${opt.label}…しっぱい！`);
       if (rng() < 0.15) { m.injured = 1; msgs.push('ケガをしてしまった！'); }
     }
     ex.step += 1; const done = ex.step >= ex.steps.length; let reward = null;
