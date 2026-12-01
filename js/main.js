@@ -67,6 +67,7 @@
   }
 
   function go(name) {
+    if (name === 'ranch') PFRanch.render();
     document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('show', s.id === 'screen-' + name));
     document.querySelectorAll('#nav button').forEach((b) => b.classList.toggle('on', b.dataset.screen === name));
   }
@@ -78,6 +79,6 @@
   const hero = $('#heroCanvas');
   (function loop(t) { FarmRenderer.renderToCanvas(hero, 'poland', 'normal', t / 1000); requestAnimationFrame(loop); })(0);
 
-  renderDex(); renderMergePick(); updateMerge(); go(location.hash.slice(1) || 'title');
+  PFRanch.init(); renderDex(); renderMergePick(); updateMerge(); go(location.hash.slice(1) || 'title');
   window.__pf = { go, showDetail }; // デバッグ用
 })();

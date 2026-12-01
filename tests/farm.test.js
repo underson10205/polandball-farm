@@ -1,0 +1,87 @@
+// 育成エンジンのテスト: node tests/farm.test.js
+const assert = require('assert');
+const F = require('../js/farmEngine.js');
+const E = require('../js/exploreEngine.js');
+const { BY_ID } = require('../js/data/characters.js');
+
+function seeded(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+const always = (v) => () => v;
+
+// 1) 開始・暦
+{
+  const G = F.newGame(); F.startRanch(G, 'poland', seeded(1));
+  assert.ok(G.ranch && G.ranch.skills.length === 2);
+  assert.deepStrictEqual(F.calendar(0), { year: 1, month: 1, weekInMonth: 1 });
+  assert.deepStrictEqual(F.calendar(49), { year: 2, month: 1, weekInMonth: 2 });
+  assert.throws(() => F.startRanch(G, 'japan', seeded(1)));
+}
+// 2) 軽トレ: 成功時にメインステが上がり、疲労がたまり、1週すすむ
+{
+  const G = F.newGame(); F.startRanch(G, 'poland', seeded(2)); const m = G.ranch; const before = m.stats.pow;
+  const r = F.doTrain(G, 'dumbbell', always(0.5)); // 0.5: 失敗/ケガ/大成功にならない値
+  assert.strictEqual(r.kind, 'normal'); assert.ok(m.stats.pow > before); assert.ok(m.fatigue >= 12 && m.fatigue <= 16); assert.strictEqual(m.week, 1);
+}
+// 3) 重トレ: メイン・サブ増、対応ステ減
+{
+  const G = F.newGame(); F.startRanch(G, 'poland', seeded(3)); const m = G.ranch; const s0 = { ...m.stats };
+  F.doTrain(G, 'h_pow', always(0.5));
+  assert.ok(m.stats.pow > s0.pow && m.stats.lif > s0.lif && m.stats.spd < s0.spd); assert.ok(m.fatigue >= 25);
+}
+// 4) 大成功 / 失敗 / ケガ / おまもり
+{
+  const G = F.newGame(); F.startRanch(G, 'poland', seeded(4)); G.ranch.fatigue = 0;
+  assert.strictEqual(F.doTrain(G, 'run', always(0.05)).kind, 'great');
+  G.ranch.fatigue = 90; assert.strictEqual(F.doTrain(G, 'run', always(0.01)).kind, 'injury');
+  assert.ok(G.ranch.injured >= 1);
+  assert.strictEqual(F.doTrain(G, 'run', always(0.5)).ok, false, 'ケガ中はトレ不可');
+  assert.strictEqual(F.goCamp(G, 'europe', always(0.5)).ok, false, 'ケガ中は修行不可');
+  G.items.medicine = 1; assert.ok(F.useItem(G, 'medicine').ok); assert.strictEqual(G.ranch.injured, 0);
+  G.ranch.fatigue = 40; G.ranch.charm = false;
+  G.items.charm = 1; F.useItem(G, 'charm'); assert.strictEqual(F.doTrain(G, 'run', always(0.99)).kind, 'great'); assert.strictEqual(G.ranch.charm, false);
+}
+// 5) 休養・エサ・ショップ
+{
+  const G = F.newGame(); F.startRanch(G, 'poland', seeded(5)); G.ranch.fatigue = 80;
+  F.doRest(G, always(0.5)); assert.ok(G.ranch.fatigue <= 35);
+  assert.ok(F.doFeed(G, 'good', always(0.5)).ok); assert.strictEqual(F.doFeed(G, 'good', always(0.5)).ok, false, '月1回');
+  const money = G.money; assert.ok(F.buy(G, 'drink').ok); assert.strictEqual(G.money, money - 300);
+  G.money = 0; assert.strictEqual(F.buy(G, 'charm').ok, false);
+  assert.strictEqual(F.buy(G, 'goldapple').ok, false, '非売品');
+}
+// 6) 修行: 条件を満たすと技を習得 / 満たさないと習得しない / 4週すすむ
+{
+  const G = F.newGame(); F.startRanch(G, 'prussia', seeded(6)); const m = G.ranch; m.stats.pow = 130;
+  const w = m.week; const r = F.goCamp(G, 'europe', always(0.5));
+  assert.ok(r.ok && r.learned && r.learned.id === 'headbutt'); assert.ok(m.skills.includes('headbutt')); assert.strictEqual(m.week, w + 4);
+  const G2 = F.newGame(); F.startRanch(G2, 'poland', seeded(7)); G2.ranch.stats.pow = 10;
+  assert.strictEqual(F.goCamp(G2, 'europe', always(0.5)).learned, null);
+  const G3 = F.newGame(); F.startRanch(G3, 'poland', seeded(8)); G3.money = 10; assert.strictEqual(F.goCamp(G3, 'asia', always(0.5)).ok, false);
+}
+// 7) 探検: 招待状 → 3ステップ → 報酬 → 2週間
+{
+  const G = F.newGame(); F.startRanch(G, 'poland', seeded(9));
+  assert.strictEqual(E.start(G, seeded(1)).ok, false, '招待状なし');
+  G.ranch.invite = { until: 999 }; G.ranch.stats.pow = G.ranch.stats.int = G.ranch.stats.spd = G.ranch.stats.ski = G.ranch.stats.def = G.ranch.stats.lif = 900;
+  assert.ok(E.start(G, seeded(1)).ok); const w = G.ranch.week; let last;
+  for (let i = 0; i < 3; i++) last = E.choose(G, 0, always(0.0)); // 必ず成功
+  assert.ok(last.done && last.reward); assert.strictEqual(G.ranch.week, w + 2); assert.strictEqual(G.explore, null);
+}
+// 8) 一生シミュレーション: ランダム行動で不変条件を守り、寿命で必ず引退する
+for (let seed = 1; seed <= 30; seed++) {
+  const rng = seeded(seed * 77); const G = F.newGame(); const ids = ['poland', 'japan', 'prussia', 'italy'];
+  F.startRanch(G, ids[seed % ids.length], rng); let guard = 0;
+  while (G.ranch && guard++ < 1000) {
+    const m = G.ranch; const a = rng();
+    if (m.injured > 0 || m.fatigue > 70 || a < 0.1) F.doRest(G, rng);
+    else if (a < 0.2) { F.doFeed(G, 'plain', rng); F.doTrain(G, 'run', rng); }
+    else if (a < 0.28) F.goCamp(G, ['europe', 'asia', 'america', 'antarctic'][Math.floor(rng() * 4)], rng);
+    else if (a < 0.33 && m.invite) { E.start(G, rng); while (G.explore) E.choose(G, Math.floor(rng() * 3), rng); }
+    else if (a < 0.5) F.doTrain(G, F.HEAVY[Math.floor(rng() * 4)].id, rng);
+    else F.doTrain(G, F.LIGHT[Math.floor(rng() * 6)].id, rng);
+    if (G.ranch) { Object.values(G.ranch.stats).forEach((v) => assert.ok(v >= 1 && v <= 999)); assert.ok(G.ranch.fatigue >= 0 && G.ranch.fatigue <= 100); }
+    if (G.ranch && G.ranch.retiring) F.finalizeRetire(G);
+  }
+  assert.strictEqual(G.ranch, null, '引退する'); assert.strictEqual(G.retired.length, 1); assert.strictEqual(G.hall.length, 1);
+  assert.ok(G.retired[0].weeks >= 100 && G.retired[0].weeks <= 170 + 8 + 4, `寿命週: ${G.retired[0].weeks}`);
+}
+console.log('OK: 育成エンジン');

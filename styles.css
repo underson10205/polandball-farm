@@ -34,3 +34,17 @@ button.big:disabled { background:#ddd; color:#888; box-shadow:none; cursor:defau
 .recipe { font-size:13px; font-weight:700; background:#f4f4f4; border-radius:8px; padding:4px 8px; margin:4px 0; }
 .recipe .tag { color:#fff; border-radius:6px; padding:0 5px; font-size:11px; }
 .close { display:block; margin:10px auto 0; font:inherit; font-weight:900; padding:8px 24px; border:3px solid var(--ink); border-radius:12px; background:#ffe066; cursor:pointer; }
+
+.ranchTop { display:flex; gap:10px; flex-wrap:wrap; align-items:center; background:#fff; border:3px solid var(--ink); border-radius:16px; padding:8px; }
+.ranchBall { flex:0 0 200px; margin:auto; } .ranchBall canvas { width:200px; height:200px; }
+.ranchInfo { flex:1; min-width:240px; } .rname { font-size:20px; font-weight:900; }
+.rk { color:#fff; border:2px solid var(--ink); border-radius:8px; padding:0 8px; font-size:14px; }
+.warn { color:#d22; } .cmds h3, #screen-ranch h3 { margin:12px 0 4px; }
+.btns { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:6px; }
+.btns button { font:inherit; font-weight:900; font-size:14px; padding:8px 4px; border:3px solid var(--ink); border-radius:12px; background:#b9f0c4; cursor:pointer; box-shadow:0 3px 0 var(--ink); }
+.btns button.heavy { background:#ffc9a8; } .btns button small { display:block; font-size:10px; font-weight:700; }
+.btns button:disabled { background:#ddd; color:#999; box-shadow:none; cursor:default; }
+.btns button:active:not(:disabled) { transform:translateY(2px); box-shadow:0 1px 0 var(--ink); }
+.skills { margin-top:6px; } .chip { display:inline-block; font-size:12px; font-weight:900; border:2px solid var(--ink); border-radius:10px; padding:0 8px; margin:2px; }
+.chip.pow { background:#ffb3b3; } .chip.int { background:#b3d4ff; }
+.log { background:#fff; border:3px solid var(--ink); border-radius:12px; padding:6px 10px; max-height:180px; overflow:auto; font-size:13px; font-weight:700; }

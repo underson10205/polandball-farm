@@ -1,0 +1,210 @@
+// 育成エンジン (純粋ロジック。rng を注入できるのでテスト可能)
+// ゲーム状態 G: { money, items:{}, ranch:monster|null, retired:[], hall:[], discovered:[] }
+(function (root) {
+  const isNode = typeof module !== 'undefined' && module.exports;
+  const Chars = isNode ? require('./data/characters.js') : root.PFChars;
+  const Skills = isNode ? require('./data/skills.js') : root.PFSkills;
+  const { BY_ID, STAT_KEYS, STAT_NAMES } = Chars;
+
+  const GROWTH_MULT = { A: 1.3, B: 1.15, C: 1.0, D: 0.88, E: 0.75 };
+  const STAGES = [
+    { max: 0.2, id: 'young', name: '幼年期', mult: 0.8 },
+    { max: 0.45, id: 'grow', name: '成長期', mult: 1.0 },
+    { max: 0.7, id: 'peak', name: 'ぜっこうちょう', mult: 1.35 },
+    { max: 0.95, id: 'old', name: '晩年', mult: 0.8 },
+    { max: 9, id: 'last', name: '引退まぢか', mult: 0.5 },
+  ];
+  const WEEKS_PER_MONTH = 4, WEEKS_PER_YEAR = 48;
+  const CAP = 999;
+
+  const LIGHT = [
+    { id: 'run', name: '走り込み', main: 'lif' }, { id: 'dumbbell', name: 'ダンベル', main: 'pow' },
+    { id: 'study', name: 'れきし勉強', main: 'int' }, { id: 'target', name: 'まとあて', main: 'ski' },
+    { id: 'hop', name: '反復よことび', main: 'spd' }, { id: 'log', name: '丸太うけ', main: 'def' },
+  ];
+  const HEAVY = [
+    { id: 'h_pow', name: 'ちから特訓', main: 'pow', sub: 'lif', down: 'spd' },
+    { id: 'h_int', name: 'かしこさ特訓', main: 'int', sub: 'ski', down: 'def' },
+    { id: 'h_spd', name: 'かいひ特訓', main: 'spd', sub: 'lif', down: 'pow' },
+    { id: 'h_def', name: 'じょうぶ特訓', main: 'def', sub: 'pow', down: 'int' },
+  ];
+  const FOODS = {
+    plain: { name: 'ふつうのエサ', price: 0, fatigue: 10, stat: 0 },
+    good: { name: 'おいしいエサ', price: 200, fatigue: 20, stat: 3 },
+    premium: { name: 'こうきゅうエサ', price: 600, fatigue: 30, stat: 6 },
+  };
+  const ITEMS = {
+    drink: { name: 'げんきドリンク', price: 300, desc: 'ひろうを35かいふく' },
+    medicine: { name: 'ケガのくすり', price: 500, desc: 'ケガがすぐなおる' },
+    charm: { name: 'トレーニングおまもり', price: 800, desc: 'つぎのトレーニングがだいせいこう' },
+    goldapple: { name: 'こがねのリンゴ', price: 0, desc: 'じゅみょうが8しゅうのびる (ひばい品)' },
+    star_shard: { name: 'ほしのかけら', price: 0, desc: 'ぜんステータス+15 (ひばい品)' },
+    ancient_gem: { name: 'こだいのほうせき', price: 0, desc: 'うるとおかねになる (ひばい品)', sell: 2500 },
+  };
+  const CAMP_RULES = {
+    europe: { gain: ['pow', 'def'], filter: (s) => s.type === 'pow' },
+    asia: { gain: ['int', 'ski'], filter: (s) => s.type === 'int' },
+    america: { gain: ['ski', 'spd'], filter: (s) => s.range === 'far' },
+    antarctic: { gain: ['def', 'lif'], filter: (s) => !!(s.req.def || s.req.lif) },
+  };
+
+  const ri = (rng, a, b) => a + Math.floor(rng() * (b - a + 1));
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const addStat = (m, k, v) => { m.stats[k] = clamp(m.stats[k] + v, 1, CAP); };
+
+  function calendar(week) {
+    return {
+      year: Math.floor(week / WEEKS_PER_YEAR) + 1,
+      month: Math.floor((week % WEEKS_PER_YEAR) / WEEKS_PER_MONTH) + 1,
+      weekInMonth: (week % WEEKS_PER_MONTH) + 1,
+    };
+  }
+  function stageOf(m) {
+    const r = m.week / m.lifespan;
+    return STAGES.find((s) => r < s.max);
+  }
+  const growthMult = (m) => GROWTH_MULT[BY_ID[m.charId].growth] * stageOf(m).mult;
+
+  function newMonster(charId, rng, opts = {}) {
+    const ch = BY_ID[charId];
+    const stats = {}; STAT_KEYS.forEach((k) => { stats[k] = ch.base[k] + (opts.bonus ? (opts.bonus[k] || 0) : 0); });
+    return {
+      uid: Date.now().toString(36) + ri(rng, 100, 999), charId, name: ch.name, week: 0,
+      lifespan: ch.lifespan + ri(rng, -6, 6), stats, fatigue: 0, injured: 0,
+      skills: opts.skills ? opts.skills.slice() : ['tackle', 'spark'], charm: false, fedMonth: -1,
+      invite: null, trainCount: 0, retiring: false,
+    };
+  }
+  function newGame() { return { money: 3000, items: {}, ranch: null, retired: [], hall: [], discovered: [] }; }
+
+  function startRanch(G, charId, rng, opts) {
+    if (G.ranch) throw new Error('すでにそだてちゅうです');
+    G.ranch = newMonster(charId, rng, opts);
+    if (!G.discovered.includes(charId)) G.discovered.push(charId);
+    return { msgs: [`${G.ranch.name}の育成スタート！`] };
+  }
+
+  // 1週間すすめる。月初イベント・寿命チェックを行う。
+  function advanceWeeks(G, n, rng) {
+    const m = G.ranch; const msgs = [];
+    for (let i = 0; i < n; i++) {
+      m.week += 1;
+      if (m.injured > 0) m.injured -= 1;
+      const cal = calendar(m.week);
+      if (cal.weekInMonth === 1) {
+        G.money += 500; msgs.push(`${cal.year}ねん${cal.month}がつ！ おこづかい500G`);
+        if ([3, 4, 9, 10].includes(cal.month) && !m.invite) { m.invite = { until: m.week + 4 }; msgs.push('🗺️ たんけんの招待状がとどいた！'); }
+      }
+      if (m.invite && m.week > m.invite.until) { m.invite = null; msgs.push('招待状のきげんがきれた…'); }
+      if (m.week >= m.lifespan) { m.retiring = true; msgs.push(`🎉 ${m.name}はりっぱに引退！`); break; }
+    }
+    return msgs;
+  }
+
+  // 引退したら牧場 → 引退ルーム + 殿堂入り(対戦用コピー)
+  function finalizeRetire(G) {
+    const m = G.ranch; if (!m || !m.retiring) return null;
+    const rec = { uid: m.uid, charId: m.charId, name: m.name, stats: { ...m.stats }, skills: m.skills.slice(), weeks: m.week, merged: false };
+    G.retired.push(rec); G.hall.push({ ...rec, stats: { ...rec.stats }, skills: rec.skills.slice() });
+    G.ranch = null; return rec;
+  }
+
+  function failChance(f) { return f < 30 ? 0.02 : 0.02 + (f - 30) / 70 * 0.45; }
+  function injuryChance(f, heavy) { return f < 60 ? 0 : (f - 60) / 40 * 0.2 * (heavy ? 1.3 : 1); }
+
+  function doTrain(G, trainId, rng) {
+    const m = G.ranch; const msgs = [];
+    if (!m || m.retiring) return { ok: false, msgs: ['いま育成していません'] };
+    if (m.injured > 0) return { ok: false, msgs: ['ケガをしているのでトレーニングできない！'] };
+    const t = LIGHT.find((x) => x.id === trainId) || HEAVY.find((x) => x.id === trainId);
+    if (!t) return { ok: false, msgs: ['そんなトレーニングはない'] };
+    const heavy = !!t.sub; const fat0 = m.fatigue;
+    let kind = 'normal';
+    if (rng() < injuryChance(fat0, heavy)) kind = 'injury';
+    else if (rng() < failChance(fat0)) kind = 'fail';
+    else if (m.charm || rng() < (fat0 < 40 ? 0.1 : 0.05)) kind = 'great';
+    if (kind !== 'injury' && kind !== 'fail') m.charm = false; // おまもりは成功時に消費
+    const gains = {}; let injuryWeeks = 0;
+    const full = heavy ? ri(rng, 25, 30) : ri(rng, 12, 16);
+    m.fatigue = clamp(m.fatigue + (kind === 'fail' || kind === 'injury' ? Math.round(full / 2) : full), 0, 100);
+    if (kind === 'injury') {
+      injuryWeeks = ri(rng, 1, 2); msgs.push(`${t.name}でケガをしてしまった… (${injuryWeeks}しゅう休み)`);
+    } else if (kind === 'fail') {
+      msgs.push(`${t.name}は しっぱい…。ひろうでうまくいかない！`);
+    } else {
+      const gm = growthMult(m) * (kind === 'great' ? 1.5 : 1);
+      const calc = (a, b, k) => Math.max(1, Math.round(ri(rng, a, b) * gm * (k === 'lif' ? 2 : 1)));
+      if (heavy) {
+        gains[t.main] = calc(18, 26, t.main); gains[t.sub] = calc(8, 12, t.sub);
+        const d = ri(rng, 3, 6); addStat(m, t.down, -d); gains[t.down] = -d;
+        addStat(m, t.main, gains[t.main]); addStat(m, t.sub, gains[t.sub]);
+      } else {
+        gains[t.main] = calc(6, 10, t.main); addStat(m, t.main, gains[t.main]);
+      }
+      m.trainCount += 1;
+      msgs.push(`${kind === 'great' ? '✨だいせいこう！ ' : ''}${t.name}: ` + Object.entries(gains).map(([k, v]) => `${STAT_NAMES[k]}${v > 0 ? '+' : ''}${v}`).join(' '));
+    }
+    msgs.push(...advanceWeeks(G, 1, rng));
+    if (injuryWeeks) m.injured = injuryWeeks; // 経過後にセット (その週の回復カウントで消えないように)
+    return { ok: true, kind, gains, msgs };
+  }
+
+  function doRest(G, rng) {
+    const m = G.ranch; if (!m || m.retiring) return { ok: false, msgs: [] };
+    const heal = ri(rng, 45, 55); m.fatigue = clamp(m.fatigue - heal, 0, 100);
+    return { ok: true, msgs: [`ゆっくり休んだ。ひろう-${heal}`, ...advanceWeeks(G, 1, rng)] };
+  }
+
+  function doFeed(G, foodId, rng) {
+    const m = G.ranch; const f = FOODS[foodId]; const idx = Math.floor(m.week / WEEKS_PER_MONTH);
+    if (!m || !f) return { ok: false, msgs: [] };
+    if (m.fedMonth === idx) return { ok: false, msgs: ['こんげつはもうエサをあげた'] };
+    if (G.money < f.price) return { ok: false, msgs: ['おかねがたりない！'] };
+    G.money -= f.price; m.fedMonth = idx; m.fatigue = clamp(m.fatigue - f.fatigue, 0, 100);
+    const msgs = [`${f.name}をあげた！ ひろう-${f.fatigue}`];
+    for (let i = 0; i < 2 && f.stat; i++) { const k = STAT_KEYS[ri(rng, 0, 5)]; addStat(m, k, f.stat); msgs.push(`${STAT_NAMES[k]}+${f.stat}`); }
+    return { ok: true, msgs };
+  }
+
+  function buy(G, id) {
+    const it = ITEMS[id];
+    if (!it || !it.price) return { ok: false, msgs: ['うっていません'] };
+    if (G.money < it.price) return { ok: false, msgs: ['おかねがたりない！'] };
+    G.money -= it.price; G.items[id] = (G.items[id] || 0) + 1; return { ok: true, msgs: [`${it.name}をかった！`] };
+  }
+  function sellGem(G) {
+    if (!G.items.ancient_gem) return { ok: false, msgs: [] };
+    G.items.ancient_gem -= 1; G.money += ITEMS.ancient_gem.sell; return { ok: true, msgs: [`こだいのほうせきを${ITEMS.ancient_gem.sell}Gでうった！`] };
+  }
+  function useItem(G, id) {
+    const m = G.ranch; if (!m || !G.items[id]) return { ok: false, msgs: ['もっていない'] };
+    const msgs = [];
+    if (id === 'drink') { m.fatigue = clamp(m.fatigue - 35, 0, 100); msgs.push('げんきドリンク！ ひろう-35'); }
+    else if (id === 'medicine') { if (!m.injured) return { ok: false, msgs: ['ケガをしていない'] }; m.injured = 0; msgs.push('ケガがなおった！'); }
+    else if (id === 'charm') { if (m.charm) return { ok: false, msgs: ['すでにおまもりをつけている'] }; m.charm = true; msgs.push('つぎのトレーニングはだいせいこうまちがいなし！'); }
+    else if (id === 'goldapple') { m.lifespan += 8; msgs.push('じゅみょうが8しゅうのびた！'); }
+    else if (id === 'star_shard') { STAT_KEYS.forEach((k) => addStat(m, k, 15)); msgs.push('ぜんステータス+15！'); }
+    else return { ok: false, msgs: ['ここでは使えない'] };
+    G.items[id] -= 1; return { ok: true, msgs };
+  }
+
+  // 修行: 4週間・有料。ステ条件を満たす技を1つ習得。
+  function goCamp(G, campId, rng) {
+    const m = G.ranch; const camp = Skills.TRAINING_CAMPS.find((c) => c.id === campId); const rule = CAMP_RULES[campId];
+    if (!m || m.retiring || !camp) return { ok: false, msgs: [] };
+    if (m.injured > 0) return { ok: false, msgs: ['ケガをしているので修行にいけない'] };
+    if (G.money < camp.cost) return { ok: false, msgs: ['おかねがたりない！'] };
+    G.money -= camp.cost; const msgs = [`${camp.name}へ修行にでかけた！`];
+    rule.gain.forEach((k, i) => { const v = Math.round(ri(rng, 28, 40) * (i ? 0.6 : 1) * Math.max(0.7, growthMult(m)) * (k === 'lif' ? 2 : 1)); addStat(m, k, v); msgs.push(`${STAT_NAMES[k]}+${v}`); });
+    m.fatigue = clamp(m.fatigue + 30, 0, 100);
+    const cand = Skills.SKILLS.filter((s) => !m.skills.includes(s.id) && rule.filter(s) && Object.entries(s.req).every(([k, v]) => m.stats[k] >= v)).sort((a, b) => b.power - a.power);
+    let learned = null;
+    if (cand.length) { learned = cand[0]; m.skills.push(learned.id); msgs.push(`🌟 新しい技「${learned.name}」をおぼえた！`); }
+    else msgs.push('ステータスがたりなくて、新しい技はおぼえられなかった…');
+    msgs.push(...advanceWeeks(G, 4, rng));
+    return { ok: true, learned, msgs };
+  }
+
+  const api = { LIGHT, HEAVY, FOODS, ITEMS, STAGES, CAP, calendar, stageOf, growthMult, newGame, newMonster, startRanch, advanceWeeks, finalizeRetire, doTrain, doRest, doFeed, buy, sellGem, useItem, goCamp, failChance, injuryChance, CAMP_RULES };
+  if (isNode) module.exports = api; else root.PFFarm = api;
+})(typeof window !== 'undefined' ? window : globalThis);

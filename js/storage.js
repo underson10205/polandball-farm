@@ -1,10 +1,11 @@
-// LocalStorage セーブ (Phase 1: 図鑑の発見状況・設定のみ。以降のPhaseで拡張)
+// LocalStorage セーブ。ゲーム状態 G (PFFarm.newGame の形) をそのまま保存する。
 window.PFStorage = (() => {
-  const KEY = 'polandball-farm-save-v1';
-  const defaults = () => ({ version: 1, money: 1000, discovered: [], ranch: null, retired: [], hall: [], settings: { sound: true } });
+  const KEY = 'polandball-farm-save-v2';
   function load() {
-    try { return { ...defaults(), ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (e) { return defaults(); }
+    const base = PFFarm.newGame();
+    try { return { ...base, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (e) { return base; }
   }
-  function save(data) { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { /* noop */ } }
-  return { load, save, defaults };
+  function save(G) { try { localStorage.setItem(KEY, JSON.stringify(G)); } catch (e) { /* noop */ } }
+  function reset() { try { localStorage.removeItem(KEY); } catch (e) { /* noop */ } return PFFarm.newGame(); }
+  return { load, save, reset };
 })();

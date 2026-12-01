@@ -11,6 +11,7 @@
   <h1>🐣 ポーランドボールファーム</h1>
   <nav id="nav">
     <button data-screen="title">タイトル</button>
+    <button data-screen="ranch">ぼくじょう</button>
     <button data-screen="dex" class="on">ずかん</button>
     <button data-screen="merge">がっぺい</button>
   </nav>
@@ -21,7 +22,7 @@
     <div class="hero"><canvas id="heroCanvas" width="260" height="260"></canvas></div>
     <p class="lead">そだてて、がっぺいして、さいきょうの国をつくろう！</p>
     <div class="menu">
-      <button class="big" disabled>ぼくじょうへ <small>(じゅんびちゅう)</small></button>
+      <button class="big" data-go="ranch">ぼくじょうへ</button>
       <button class="big" data-go="dex">ずかん・レシピをみる</button>
       <button class="big" data-go="merge">がっぺいシミュレーター</button>
       <button class="big" disabled>つうしんたいせん <small>(じゅんびちゅう)</small></button>
@@ -31,6 +32,31 @@
   <section id="screen-dex" class="screen">
     <div id="rankTabs" class="tabs"></div>
     <div id="dexGrid" class="grid"></div>
+  </section>
+
+  <section id="screen-ranch" class="screen">
+    <div id="ranchPick">
+      <p class="lead">そだてるボールをえらぼう！（Gランクからスタート）</p>
+      <div id="pickGrid" class="grid"></div>
+      <h3>🎓 引退ルーム</h3><div id="retiredList"></div>
+    </div>
+    <div id="ranchMain" hidden>
+      <div class="ranchTop">
+        <div class="ranchBall"><canvas id="ranchCanvas" width="220" height="220"></canvas></div>
+        <div class="ranchInfo"><div id="rInfo"></div><div id="rStats"></div></div>
+      </div>
+      <div class="cmds">
+        <h3>かるいトレーニング</h3><div id="cLight" class="btns"></div>
+        <h3>おもいトレーニング</h3><div id="cHeavy" class="btns"></div>
+        <h3>やすむ・エサ</h3><div id="cOther" class="btns"></div>
+        <h3>修行（技をおぼえる）</h3><div id="cCamp" class="btns"></div>
+        <h3>たんけん</h3><div id="cExplore" class="btns"></div>
+        <h3>ショップ</h3><div id="cShop" class="btns"></div>
+        <h3>もちもの</h3><div id="cItems" class="btns"></div>
+      </div>
+      <h3>できごと</h3><div id="ranchLog" class="log"></div>
+      <button id="resetBtn" class="close" style="background:#eee">セーブデータをけす</button>
+    </div>
   </section>
 
   <section id="screen-merge" class="screen">
@@ -53,7 +79,10 @@
 <script src="js/data/skills.js"></script>
 <script src="js/polandballRenderer.js"></script>
 <script src="js/farmRenderer.js"></script>
+<script src="js/farmEngine.js"></script>
+<script src="js/exploreEngine.js"></script>
 <script src="js/storage.js"></script>
+<script src="js/ranchUI.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>
