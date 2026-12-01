@@ -83,8 +83,8 @@
       const ok = B.rng() * 100 < pct;
       f.busy = ok ? 0.65 : 0.75;
       if (ok) {
-        B.posDist = Math.min(MAX_DIST, B.posDist + 1.4);
-        B.dist = Math.round(B.posDist);
+        B.posDist = MAX_DIST;
+        B.dist = MAX_DIST;
         e.moveDir = 0; e.moveTarget = null;
         e.busy = Math.max(e.busy, 1.1);
         e.mood = 'hurt'; e.moodT = 0.7;
