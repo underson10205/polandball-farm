@@ -36,7 +36,7 @@ window.PFBattleUI = (() => {
   function buildCommands(force) {
     const b = st.b; if (!force && st.lastDist === b.dist) return; st.lastDist = b.dist;
     const sk = b[st.me].skills.filter((s) => s.range === B.RANGE[b.dist]);
-    $('#skillBtns').innerHTML = sk.length ? sk.map((s) => `<button class="sk ${s.type}" data-sk="${s.id}">${s.name}<small>${s.type === 'pow' ? '力' : '賢'}・ガッツ${s.guts}・<span class="hit">命中--%</span></small></button>`).join('')
+    $('#skillBtns').innerHTML = sk.length ? sk.map((s, i) => `<button class="sk ${s.type}" data-sk="${s.id}">[${i + 1}] ${s.name}<small>${s.type === 'pow' ? '力' : '賢'}・ガッツ${s.guts}・<span class="hit">命中--%</span></small></button>`).join('')
       : '<em>この距離で出せる技がない！ うごこう</em>';
   }
   function updateButtons() {
@@ -317,7 +317,15 @@ window.PFBattleUI = (() => {
   function init() {
     $('#moveBtns').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || !st) return; if (b.dataset.push) act({ type: 'push' }); else act({ type: 'move', dir: +b.dataset.dir }); });
     $('#skillBtns').addEventListener('click', (e) => { const b = e.target.closest('[data-sk]'); if (b && st) act({ type: 'skill', id: b.dataset.sk }); });
-    document.addEventListener('keydown', (e) => { if (!st || $('#screen-battle').hidden) return; if (e.key === 'ArrowLeft') act({ type: 'move', dir: -1 }); if (e.key === 'ArrowRight') act({ type: 'move', dir: 1 }); const n = +e.key; if (n >= 1 && n <= 9) { const el = document.querySelectorAll('#skillBtns [data-sk]')[n - 1]; if (el) el.click(); } });
+    document.addEventListener('keydown', (e) => {
+      if (!st || !$('#screen-battle').classList.contains('show')) return;
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+      const k = e.key.toLowerCase();
+      if (k === 'a' || e.key === 'ArrowLeft') { e.preventDefault(); act({ type: 'move', dir: 1 }); } // 左へ下がる(はなれる)
+      else if (k === 'd' || e.key === 'ArrowRight') { e.preventDefault(); act({ type: 'move', dir: -1 }); } // 右へ進む(ちかづく)
+      else if (k === 's' || e.code === 'Space' || e.key === ' ') { e.preventDefault(); act({ type: 'push' }); } // つきとばし
+      else if (e.key >= '1' && e.key <= '9') { const el = document.querySelectorAll('#skillBtns [data-sk]')[Number(e.key) - 1]; if (el && !el.disabled) el.click(); }
+    });
   }
 
   // ③ 戦闘前に自分と相手のステータス・ガッツ回復・技を確認するモーダル
