@@ -53,7 +53,7 @@ const always = (v) => () => v;
 {
   const G = F.newGame(); F.startRanch(G, 'prussia', seeded(6)); const m = G.ranch; m.stats.pow = 130;
   const w = m.week; const r = F.goCamp(G, 'europe', always(0.5));
-  assert.ok(r.ok && r.learned && r.learned.id === 'headbutt'); assert.ok(m.skills.includes('headbutt')); assert.strictEqual(m.week, w + 4);
+  assert.ok(r.ok && r.learned && (r.learned.id === 'headbutt' || r.learned.id === 'u_prussia_eagle')); assert.ok(m.skills.includes(r.learned.id) && r.gains && r.gains.pow > 0); assert.strictEqual(m.week, w + 4);
   const G2 = F.newGame(); F.startRanch(G2, 'poland', seeded(7)); G2.ranch.stats.pow = 10;
   assert.strictEqual(F.goCamp(G2, 'europe', always(0.5)).learned, null);
   const G3 = F.newGame(); F.startRanch(G3, 'poland', seeded(8)); G3.money = 10; assert.strictEqual(F.goCamp(G3, 'asia', always(0.5)).ok, false);

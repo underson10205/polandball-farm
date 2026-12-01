@@ -35,13 +35,14 @@
     const step = ex.steps[ex.step]; const opt = step.options[optionIndex];
     const p = successChance(m.stats[opt.stat], ex.difficulty);
     const win = rng() < p; const rank = BY_ID[m.charId].rankIndex;
+    let gotMoney = 0, gotItem = null, gotInjured = false;
     if (win) {
-      ex.wins += 1; const money = ri(rng, 200, 500) * (1 + rank * 0.5) | 0; G.money += money;
-      msgs.push(`${opt.label}…せいこう！ ${money}G見つけた`);
-      if (rng() < 0.3) { const ks = Object.keys(Farm.STAT_ITEMS); const k = ks[ri(rng, 0, ks.length - 1)]; G.items[k] = (G.items[k] || 0) + 1; msgs.push(`${Farm.ITEMS[k].name}をひろった！`); }
+      ex.wins += 1; gotMoney = ri(rng, 200, 500) * (1 + rank * 0.5) | 0; G.money += gotMoney;
+      msgs.push(`${opt.label}…せいこう！ ${gotMoney}G見つけた`);
+      if (rng() < 0.3) { const ks = Object.keys(Farm.STAT_ITEMS); const k = ks[ri(rng, 0, ks.length - 1)]; G.items[k] = (G.items[k] || 0) + 1; gotItem = k; msgs.push(`${Farm.ITEMS[k].name}をひろった！`); }
     } else {
       msgs.push(`${opt.label}…しっぱい！`);
-      if (rng() < 0.15) { m.injured = 1; msgs.push('ケガをしてしまった！'); }
+      if (rng() < 0.15) { m.injured = 1; gotInjured = true; msgs.push('ケガをしてしまった！'); }
     }
     ex.step += 1; const done = ex.step >= ex.steps.length; let reward = null;
     if (done) {
@@ -50,7 +51,7 @@
       if (reward) { G.items[reward] = (G.items[reward] || 0) + 1; msgs.push(`🎁 お宝「${Farm.ITEMS[reward].name}」をもちかえった！`); }
       msgs.push(...Farm.advanceWeeks(G, 2, rng)); G.explore = null;
     }
-    return { ok: true, win, chance: p, done, reward, msgs };
+    return { ok: true, win, chance: p, done, reward, gotMoney, gotItem, gotInjured, wins: ex.wins, msgs };
   }
 
   const api = { SITES, start, choose, successChance };

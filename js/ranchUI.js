@@ -5,7 +5,7 @@ window.PFRanch = (() => {
   const $ = (s) => document.querySelector(s);
   const rng = Math.random;
   let G = PFStorage.load();
-  let tempMood = null, tempMoodUntil = 0, logLines = [], lastGains = {}, lastToast = null;
+  let tempMood = null, tempMoodUntil = 0, logLines = [], lastGains = {}, lastToast = null, trainAnim = null;
 
   const save = () => PFStorage.save(G);
   function log(msgs) { logLines = [...msgs.slice().reverse(), ...logLines].slice(0, 40); renderLog(); }
@@ -148,21 +148,186 @@ window.PFRanch = (() => {
     }
   }
 
+  // ① トレーニング・休養のアニメーション描画 (#ranchCanvas)
+  function drawTrainAnim(cv, charId, anim, now) {
+    const ctx = cv.getContext('2d'), W = cv.width, H = cv.height;
+    const elapsed = (now - anim.start) / 1000;
+    const p = Math.min(1, elapsed / (anim.dur / 1000));
+    const t = elapsed;
+    ctx.clearRect(0, 0, W, H);
+    // 背景
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, anim.id === 'rest' ? '#c8e6ff' : '#a8e4ff');
+    bg.addColorStop(0.68, '#eef9ff'); bg.addColorStop(0.68, '#8bd168'); bg.addColorStop(1, '#5ca844');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+    const cx = W / 2, cy = H * 0.64, r = 46;
+    const fail = anim.kind === 'fail' || anim.kind === 'injury';
+    const great = anim.kind === 'great';
+    const mood = fail && p > 0.55 ? 'hurt' : great && p > 0.55 ? 'happy' : 'normal';
+    let bx = cx, by = cy, rot = 0, moving = true;
+
+    if (anim.id === 'run') {
+      // スピード線＆ダッシュ
+      ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 3;
+      for (let i = 0; i < 6; i++) {
+        const lx = ((W - (t * 360 + i * 55)) % (W + 40)) - 20, ly = 40 + i * 26;
+        ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx + 34, ly); ctx.stroke();
+      }
+      bx = cx + Math.sin(t * 14) * 14;
+      by = cy - Math.abs(Math.sin(t * 16)) * 18;
+    } else if (anim.id === 'dumbbell' || anim.id === 'h_pow') {
+      const lift = Math.abs(Math.sin(t * 8));
+      by = cy + (1 - lift) * 6;
+      const item = anim.id === 'h_pow' ? '🪨' : '🏋️';
+      ctx.font = '38px system-ui, "Noto Color Emoji", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(item, cx, cy - 58 - lift * 22);
+    } else if (anim.id === 'study' || anim.id === 'h_int') {
+      moving = false;
+      ctx.font = '28px system-ui, "Noto Color Emoji", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('📖', cx, cy + 48);
+      for (let i = 0; i < 3; i++) {
+        const a = t * 4 + i * (Math.PI * 2 / 3);
+        ctx.fillText(i === 0 ? '💡' : '✨', cx + Math.cos(a) * 62, cy - 18 + Math.sin(a) * 28);
+      }
+    } else if (anim.id === 'target') {
+      bx = cx - 44; moving = false;
+      ctx.font = '38px system-ui, "Noto Color Emoji", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('🎯', W - 38, cy - 8);
+      const ap = (t * 2.2) % 1;
+      const ax = bx + 26 + (W - 38 - (bx + 26)) * ap;
+      ctx.fillStyle = '#ff595e'; ctx.beginPath(); ctx.arc(ax, cy - 8, 6, 0, Math.PI * 2); ctx.fill();
+    } else if (anim.id === 'hop' || anim.id === 'h_spd') {
+      bx = cx + Math.sin(t * 15) * 52;
+      by = cy - Math.abs(Math.cos(t * 15)) * 26;
+      // 残像ライン
+      ctx.strokeStyle = 'rgba(255,220,60,0.65)'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(cx - 52, cy); ctx.lineTo(cx + 52, cy); ctx.stroke();
+    } else if (anim.id === 'log' || anim.id === 'h_def') {
+      const lp = (t * 1.9) % 1;
+      const lx = W - 10 - lp * (W / 2 - 20);
+      ctx.font = '34px system-ui, "Noto Color Emoji", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('🪵', lx, cy - 4);
+      bx = cx - (lp > 0.8 ? 10 : 0);
+    } else if (anim.id === 'rest') {
+      moving = false;
+      ctx.font = '26px system-ui, "Noto Color Emoji", sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('💤', cx + 38, cy - 44 - (t * 25) % 24);
+    }
+
+    if (fail && p > 0.55) { rot = 0.55; by += 10; }
+    ctx.save(); ctx.translate(bx, by); if (rot) ctx.rotate(rot);
+    FarmRenderer.drawBall(ctx, 0, 0, r, charId, { mood, time: t, moving });
+    ctx.restore();
+
+    // 大成功キラキラ or 結果ラベル
+    if (great && p > 0.35) {
+      ctx.font = '22px system-ui, "Noto Color Emoji", sans-serif'; ctx.textAlign = 'center';
+      for (let i = 0; i < 6; i++) {
+        const a = t * 5 + i * Math.PI / 3;
+        ctx.fillText('✨', cx + Math.cos(a) * 72, cy - 10 + Math.sin(a) * 58);
+      }
+    }
+    if (anim.label) {
+      ctx.fillStyle = fail ? 'rgba(210,30,30,0.88)' : great ? 'rgba(230,130,0,0.92)' : 'rgba(26,29,38,0.82)';
+      ctx.beginPath(); ctx.roundRect(10, 8, W - 20, 26, 12); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = '900 12px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(anim.label, W / 2, 25);
+    }
+  }
+
+  // ② 探検アニメーション＆わかりやすい成果まとめ画面
   function exploreFlow() {
     const r = X.start(G, rng); log(r.msgs); if (!r.ok) return render();
     PFAudio.playBgm('explore');
-    const showStep = () => {
-      const ex = G.explore; const step = ex.steps[ex.step]; const m = G.ranch;
-      $('#modalCard').innerHTML = `<h2>🗺️ ${ex.siteName} (${ex.step + 1}/3)</h2><p>${step.text}</p>` +
-        step.options.map((o, i) => `<button class="big" data-o="${i}">${o.label}<br><small>(${o.statName} ${m.stats[o.stat]} / せいこうりつ ${Math.round(X.successChance(m.stats[o.stat], ex.difficulty) * 100)}%)</small></button>`).join('<div style="height:8px"></div>');
-      $('#modal').hidden = false;
-      $('#modalCard').querySelectorAll('[data-o]').forEach((b) => { b.onclick = () => {
-        const res = X.choose(G, +b.dataset.o, rng); log(res.msgs); save();
-        if (res.done) { $('#modal').hidden = true; checkRetire(); render(); } else showStep();
-        if (res.done) { tempMood = res.reward ? 'happy' : null; tempMoodUntil = performance.now() + 1800; }
-      }; });
+    const summary = { siteName: G.explore.siteName, siteId: G.explore.siteId, totalMoney: 0, items: [], reward: null, wins: 0, injured: false };
+    let expMode = 'walk', expFlash = 0;
+
+    function startExpCanvas(charId, siteId) {
+      const t0 = performance.now();
+      (function anim(now) {
+        const cv = document.getElementById('expCv');
+        if ($('#modal').hidden || !cv) return;
+        const ctx = cv.getContext('2d'), W = cv.width, H = cv.height, t = (now - t0) / 1000;
+        const bg = ctx.createLinearGradient(0, 0, 0, H);
+        if (siteId === 'pyramid') { bg.addColorStop(0, '#ffd166'); bg.addColorStop(0.65, '#f4a261'); bg.addColorStop(1, '#e76f51'); }
+        else if (siteId === 'space') { bg.addColorStop(0, '#0b132b'); bg.addColorStop(1, '#1c2541'); }
+        else { bg.addColorStop(0, '#0077b6'); bg.addColorStop(1, '#023e8a'); }
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+        // 背景モチーフ
+        ctx.font = '32px system-ui, "Noto Color Emoji", sans-serif'; ctx.textAlign = 'center';
+        const icon = siteId === 'pyramid' ? '🏜️' : siteId === 'space' ? '🛰️' : '🫧';
+        for (let i = 0; i < 4; i++) {
+          const sx = ((W + 60) - ((t * 55 + i * 110) % (W + 80)));
+          ctx.fillText(icon, sx, 38 + (i % 2) * 22);
+        }
+        // 地面
+        ctx.fillStyle = siteId === 'pyramid' ? '#c97b36' : siteId === 'space' ? '#3a506b' : '#0096c7';
+        ctx.fillRect(0, H * 0.74, W, H * 0.26);
+        // 歩くボール
+        const bx = W * 0.35 + (expMode === 'win' ? Math.sin(t * 10) * 10 : 0);
+        const by = H * 0.62 - (expMode === 'win' ? Math.abs(Math.sin(t * 8)) * 18 : 0);
+        const mood = expMode === 'win' ? 'happy' : expMode === 'fail' ? 'hurt' : 'normal';
+        FarmRenderer.drawBall(ctx, bx, by, 34, charId, { mood, time: t, moving: expMode === 'walk' });
+        ctx.font = '26px system-ui, "Noto Color Emoji", sans-serif';
+        if (expMode === 'walk') ctx.fillText('🔦', bx + 38, by - 4);
+        else if (expMode === 'win') { ctx.fillText('✨💰✨', W * 0.68, H * 0.48 - Math.sin(t * 6) * 8); }
+        else if (expMode === 'fail') { ctx.fillText('💥', bx + 20, by - 26); }
+        requestAnimationFrame(anim);
+      })(t0);
+    }
+
+    const showSummary = () => {
+      const m = G.ranch;
+      const itemText = summary.items.length ? summary.items.map((id) => F.ITEMS[id].name).join('、') : 'なし';
+      const rewText = summary.reward ? `🎁 お宝ゲット！「${F.ITEMS[summary.reward].name}」` : 'お宝はみつからなかった…';
+      $('#modalCard').innerHTML = `<h2 style="text-align:center">🗺️ たんけんの せいか！</h2>
+        <canvas id="expCv" width="360" height="140" style="width:100%;border:3px solid var(--ink);border-radius:12px;display:block;margin-bottom:8px"></canvas>
+        <div class="resBox">
+          <div>📍 ばしょ: <b>${summary.siteName}</b></div>
+          <div>✅ せいこう: <b>${summary.wins} / 3 かい</b></div>
+          <div class="vicPrize">💰 みつけたおかね: +${summary.totalMoney}G</div>
+          <div>🎒 ひろったアイテム: <b>${itemText}</b></div>
+          <div class="vicRank">${rewText}</div>
+          ${summary.injured ? '<div class="warn">🤕 たんけんでケガをしてしまった…</div>' : ''}
+        </div>
+        <button id="expDoneBtn" class="big" style="width:100%;margin-top:8px">ぼくじょうにもどる</button>`;
+      expMode = summary.wins >= 2 ? 'win' : 'fail';
+      if (m) startExpCanvas(m.charId, summary.siteId);
+      if (summary.reward) PFAudio.play('fanfare');
+      $('#expDoneBtn').onclick = () => { $('#modal').hidden = true; checkRetire(); render(); };
     };
-    showStep();
+
+    const showStep = (prevMsg) => {
+      const ex = G.explore, step = ex.steps[ex.step], m = G.ranch;
+      expMode = 'walk';
+      $('#modalCard').innerHTML = `<h2 style="text-align:center">🗺️ ${ex.siteName} (${ex.step + 1}/3)</h2>
+        <canvas id="expCv" width="360" height="140" style="width:100%;border:3px solid var(--ink);border-radius:12px;display:block;margin-bottom:6px"></canvas>
+        ${prevMsg ? `<div class="rToast ${prevMsg.ok ? 'great' : 'fail'}">${prevMsg.text}</div>` : ''}
+        <p style="text-align:center;font-weight:900;margin:6px 0">${step.text}</p>` +
+        step.options.map((o, i) => `<button class="big" style="width:100%;margin-bottom:6px" data-o="${i}">${o.label}<br><small>(${o.statName} ${m.stats[o.stat]} / せいこうりつ ${Math.round(X.successChance(m.stats[o.stat], ex.difficulty) * 100)}%)</small></button>`).join('');
+      $('#modal').hidden = false;
+      startExpCanvas(m.charId, ex.siteId);
+      $('#modalCard').querySelectorAll('[data-o]').forEach((b) => {
+        b.onclick = () => {
+          const res = X.choose(G, +b.dataset.o, rng); log(res.msgs); save();
+          summary.totalMoney += res.gotMoney || 0;
+          if (res.gotItem) summary.items.push(res.gotItem);
+          if (res.gotInjured) summary.injured = true;
+          summary.wins = res.wins;
+          if (res.reward) summary.reward = res.reward;
+          expMode = res.win ? 'win' : 'fail';
+          PFAudio.play(res.win ? 'win' : 'miss');
+          const msgTxt = res.msgs.filter((x) => !x.startsWith('🎁') && !x.includes('おこづかい')).join(' / ');
+          if (res.done) {
+            setTimeout(() => showSummary(), 650);
+          } else {
+            setTimeout(() => showStep({ ok: res.win, text: msgTxt }), 650);
+          }
+        };
+      });
+    };
+    showStep(null);
   }
 
   // ① 大会優勝のおめでたい表彰式セレモニー（紙吹雪・花火・後光・ジャンプ・ファンファーレ）
@@ -258,6 +423,40 @@ window.PFRanch = (() => {
     next();
   }
 
+  // ③ 修行の成果モーダル（上がったステータス・覚えた必殺技をわかりやすく表示）
+  function showCampResult(res) {
+    const m = G.ranch;
+    const gainHtml = Object.entries(res.gains || {}).map(([k, v]) => `<span class="gainPill">${STAT_NAMES[k]} +${v}</span>`).join(' ');
+    const sk = res.learned;
+    const skillHtml = sk
+      ? `<div class="vicRank" style="text-align:center">🌟 あたらしい技をおぼえた！！<br><span class="chip ${sk.type}" style="font-size:16px;padding:3px 10px;margin:6px 0">${sk.owner ? '★固有 ' : ''}${sk.name}</span><br><small>きょり:${PFBattle.RANGE_NAMES[sk.range]} / 威力${sk.power} / 命中${sk.acc}% / ガッツ${sk.guts}</small></div>`
+      : `<div class="recipe" style="text-align:center">こんかいは条件をみたす新しい技はなかったよ（能力はしっかりアップ！）</div>`;
+    $('#modalCard').innerHTML = `<h2 style="text-align:center">✈️ ${res.camp.name} のせいか！</h2>
+      <canvas id="campCv" width="340" height="145" style="width:100%;border:3px solid var(--ink);border-radius:12px;display:block;margin-bottom:8px"></canvas>
+      <div style="text-align:center;margin:6px 0"><div style="font-size:12px;font-weight:900;color:#555;margin-bottom:4px">あがったステータス</div>${gainHtml}</div>
+      ${skillHtml}
+      <button id="campOkBtn" class="big" style="width:100%;margin-top:8px">OK！</button>`;
+    $('#modal').hidden = false;
+    if (sk) PFAudio.play('fanfare'); else PFAudio.play('win');
+    if (m) {
+      const t0 = performance.now();
+      (function anim(now) {
+        const cv = document.getElementById('campCv');
+        if ($('#modal').hidden || !cv) return;
+        const ctx = cv.getContext('2d'), W = cv.width, H = cv.height, t = (now - t0) / 1000;
+        const bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, sk ? '#fff3b0' : '#d8f3dc'); bg.addColorStop(1, sk ? '#ffd6a5' : '#b7e4c7');
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+        FarmRenderer.drawBall(ctx, W / 2, H * 0.62 - Math.abs(Math.sin(t * 6)) * 14, 40, m.charId, { mood: 'happy', time: t, moving: true });
+        if (sk) {
+          ctx.font = '24px system-ui, "Noto Color Emoji", sans-serif'; ctx.textAlign = 'center';
+          for (let i = 0; i < 6; i++) { const a = t * 4 + i * Math.PI / 3; ctx.fillText('✨', W / 2 + Math.cos(a) * 76, H * 0.55 + Math.sin(a) * 44); }
+        }
+        requestAnimationFrame(anim);
+      })(t0);
+    }
+    $('#campOkBtn').onclick = () => { $('#modal').hidden = true; showPeakNotice(res.msgs); checkRetire(); render(); };
+  }
+
   // ① 修行前確認モーダル（覚えられる技・必要ステータス・不足分を表示）
   function campModal(campId) {
     const pv = F.campPreview(G, campId); if (!pv) return;
@@ -287,7 +486,7 @@ window.PFRanch = (() => {
       </div>`;
     $('#modal').hidden = false; PFAudio.playBgm('camp');
     $('#campNoBtn').onclick = () => { $('#modal').hidden = true; render(); };
-    $('#campGoBtn').onclick = () => { $('#modal').hidden = true; afterAction(F.goCamp(G, campId, rng)); };
+    $('#campGoBtn').onclick = () => { const res = F.goCamp(G, campId, rng); if (!res.ok) { $('#modal').hidden = true; log(res.msgs); render(); return; } lastGains = res.gains || {}; lastToast = { text: res.msgs[0], kind: res.learned ? 'great' : '' }; log(res.msgs); save(); showCampResult(res); };
   }
 
   // 技のセット／外すモーダル（距離ごとに最大4つ）
@@ -326,9 +525,9 @@ window.PFRanch = (() => {
     $('#screen-ranch').addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b || b.disabled || !G.ranch) return;
       if (b.id === 'skillSetBtn') { skillSetModal(); return; }
-      if (b.dataset.t) { const r = F.doTrain(G, b.dataset.t, rng); afterAction(r, r.kind); }
+      if (b.dataset.t) { const r = F.doTrain(G, b.dataset.t, rng); if (r.ok) trainAnim = { id: b.dataset.t, kind: r.kind, start: performance.now(), dur: 1150, label: r.msgs[0] }; afterAction(r, r.kind); }
       else if (b.dataset.cup) { if (confirm('大会に出る？ (3かいせんかちぬき・おわると1しゅうたつ)')) cupFlow(+b.dataset.cup); }
-      else if (b.dataset.act === 'rest') afterAction(F.doRest(G, rng));
+      else if (b.dataset.act === 'rest') { const r = F.doRest(G, rng); if (r.ok) trainAnim = { id: 'rest', kind: 'normal', start: performance.now(), dur: 1000, label: 'ゆっくりやすんだよ 💤' }; afterAction(r); }
       else if (b.dataset.act === 'explore') exploreFlow();
       else if (b.dataset.feed) afterAction(F.doFeed(G, b.dataset.feed, rng));
       else if (b.dataset.camp) campModal(b.dataset.camp);
@@ -342,9 +541,15 @@ window.PFRanch = (() => {
     const cv = $('#ranchCanvas');
     (function loop(t) {
       if (G.ranch && !$('#screen-ranch').hidden && $('#screen-ranch').classList.contains('show')) {
-        const m = G.ranch; let mood = m.injured ? 'hurt' : 'normal';
-        if (tempMood && performance.now() < tempMoodUntil) mood = tempMood;
-        FarmRenderer.renderToCanvas(cv, m.charId, mood, t / 1000);
+        const m = G.ranch; const now = performance.now();
+        if (trainAnim && now - trainAnim.start < trainAnim.dur) {
+          drawTrainAnim(cv, m.charId, trainAnim, now);
+        } else {
+          trainAnim = null;
+          let mood = m.injured ? 'hurt' : 'normal';
+          if (tempMood && now < tempMoodUntil) mood = tempMood;
+          FarmRenderer.renderToCanvas(cv, m.charId, mood, t / 1000);
+        }
       }
       requestAnimationFrame(loop);
     })(0);

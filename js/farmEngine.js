@@ -285,7 +285,8 @@
     if (m.injured > 0) return { ok: false, msgs: ['ケガをしているので修行にいけない'] };
     if (G.money < camp.cost) return { ok: false, msgs: ['おかねがたりない！'] };
     G.money -= camp.cost; const msgs = [`${camp.name}へ修行にでかけた！`];
-    rule.gain.forEach((k, i) => { const v = Math.round(ri(rng, 28, 40) * (i ? 0.6 : 1) * Math.max(0.7, growthMult(m)) * (k === 'lif' ? 2 : 1)); addStat(m, k, v); msgs.push(`${STAT_NAMES[k]}+${v}`); });
+    const gains = {};
+    rule.gain.forEach((k, i) => { const v = Math.round(ri(rng, 28, 40) * (i ? 0.6 : 1) * Math.max(0.7, growthMult(m, k)) * (k === 'lif' ? 2 : 1)); addStat(m, k, v); gains[k] = v; msgs.push(`${STAT_NAMES[k]}+${v}`); });
     m.fatigue = 0;
     const cand = Skills.skillsForChar(m.charId).filter((s) => !m.skills.includes(s.id) && (rule.filter(s) || (s.owner === m.charId && s.req[camp.focus])) && Object.entries(s.req).every(([k, v]) => m.stats[k] >= v)).sort((a, b) => (b.owner ? 1 : 0) - (a.owner ? 1 : 0) || b.power - a.power);
     let learned = null;
@@ -298,7 +299,7 @@
     }
     else msgs.push('ステータスがたりなくて、新しい技はおぼえられなかった…');
     msgs.push(...advanceWeeks(G, 4, rng));
-    return { ok: true, learned, msgs };
+    return { ok: true, learned, gains, camp, msgs };
   }
 
   const api = { LIGHT, HEAVY, FOODS, ITEMS, STAT_ITEMS, STAGES, CAP, calendar, stageOf, growthMult, newGame, newMonster, startRanch, advanceWeeks, finalizeRetire, doTrain, doRest, doFeed, buy, sellGem, useItem, goCamp, campPreview, getEquippedSkills, toggleEquipSkill, MAX_EQUIP_PER_RANGE, failChance, injuryChance, CAMP_RULES };
