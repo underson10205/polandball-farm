@@ -109,9 +109,10 @@
     const usable = f.skills.filter((s) => s.range === cur && f.guts >= s.guts);
     const bestAll = f.skills.slice().sort((a, b) => score(b) - score(a))[0];
     const desiredGuts = 45 + level * 12; // Lv1:57 / Lv2:69 / Lv3:81
-    // 得意な距離が別にあるならそちらへ移動を優先
-    if (bestAll && bestAll.range !== cur && (!usable.length || score(bestAll) > score(usable[0]) * 1.4) && rng() < 0.55 + level * 0.12) {
+    // 得意な距離が別にあるならそちらへ移動（遠ざかりたいのに超近・近に張り付かれたらつきとばし！）
+    if (bestAll && bestAll.range !== cur && (!usable.length || score(bestAll) > score(usable[0]) * 1.6) && rng() < 0.4 + level * 0.1) {
       const want = RANGE.indexOf(bestAll.range);
+      if (want > B.dist && B.dist <= 1 && rng() < 0.45) return { type: 'push' };
       if (want !== B.dist) return { type: 'move', dir: want < B.dist ? -1 : 1 };
     }
     if (usable.length) {
