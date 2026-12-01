@@ -138,4 +138,14 @@ console.log('OK: バトル・大会');
   }
   assert.ok(hits > 0 && misses > 0, `命中とMISSが両方発生 (hits=${hits}, misses=${misses})`);
 }
+
+// 10) つきとばし: 超近/近距離でのみ実行でき、成功で距離が離れて相手がひるむ
+{
+  const pb = B.createBattle({ a: fighter('poland', 200), b: fighter('poland', 200), rng: () => 0.0, ai: { a: null, b: null }, startDist: 0 });
+  assert.ok(B.act(pb, 'a', { type: 'push' }), '超近距離でつきとばし成功');
+  assert.ok(pb.posDist >= 1.3 && pb.dist >= 1, '距離が離れる');
+  assert.ok(pb.b.busy >= 1.0, '相手が少しの間ひるむ');
+  pb.a.busy = 0; pb.posDist = 2; pb.dist = 2;
+  assert.strictEqual(B.act(pb, 'a', { type: 'push' }), false, '中・遠距離ではつきとばし不可');
+}
 console.log('OK: 通信同期');

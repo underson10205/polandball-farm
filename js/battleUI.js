@@ -29,7 +29,7 @@ window.PFBattleUI = (() => {
     if (st.net && st.net.role === 'guest') return PFNet.send('input', action);
     return B.act(st.b, st.me, action);
   }
-  function remoteInput(action) { if (st && st.net && st.net.role === 'host' && st.intro <= 0 && action && (action.type === 'skill' || action.type === 'move')) B.act(st.b, 'b', { type: action.type, id: action.id, dir: action.dir === -1 ? -1 : 1 }); }
+  function remoteInput(action) { if (st && st.net && st.net.role === 'host' && st.intro <= 0 && action && (action.type === 'skill' || action.type === 'move' || action.type === 'push')) B.act(st.b, 'b', { type: action.type, id: action.id, dir: action.dir === -1 ? -1 : 1 }); }
   function remoteState(snap) { if (st && st.net && st.net.role === 'guest') B.applySnapshot(st.b, snap); }
   function remoteLost() { if (st && !st.ended) { st.b.over = true; st.b.winner = st.me; st.b.reason = 'lost'; finish(); } }
 
@@ -50,7 +50,7 @@ window.PFBattleUI = (() => {
       const hitEl = el.querySelector('.hit');
       if (hitEl) hitEl.textContent = `命中${B.calcHitChance(f, e, s)}%`;
     });
-    document.querySelectorAll('#moveBtns button').forEach((el) => { el.disabled = !can; });
+    document.querySelectorAll('#moveBtns button').forEach((el) => { el.disabled = !can || (el.dataset.push ? b.dist > 1 : false); });
   }
 
   function pushEvents() {
@@ -58,6 +58,16 @@ window.PFBattleUI = (() => {
     if (st.net && st.net.role === 'host') st.pendingEv.push(...b.events.map((e) => e));
     b.events.splice(0).forEach((ev) => {
       if (ev.type === 'end') { finish(); return; }
+      if (ev.type === 'push_hit' || ev.type === 'push_miss') {
+        const tgtSide = ev.side === 'a' ? 'b' : 'a';
+        const ok = ev.type === 'push_hit';
+        st.anims.push({ side: ev.side, tgt: tgtSide, skillId: 'tackle', skillType: 'pow', hit: ok, crit: false, t: 0, dur: 0.55 });
+        st.banner = { text: `${b[ev.side].name} の つきとばし！`, color: '#ffca3a', t: 0, dur: 1.0 };
+        st.texts.push({ side: tgtSide, t: 0, delay: 0.2, text: ok ? 'ふきとばした！' : 'しっぱい！', color: ok ? '#ffe14a' : '#ddd', skill: 'つきとばし' });
+        if (ok) st.shake = 0.22;
+        PFAudio.play(ok ? 'hit' : 'miss');
+        return;
+      }
       if (ev.type !== 'hit' && ev.type !== 'crit' && ev.type !== 'miss') return;
       const tgtSide = ev.side === 'a' ? 'b' : 'a';
       const sk = ev.skill || { id: 'tackle', name: '', type: 'pow' };
@@ -305,7 +315,7 @@ window.PFBattleUI = (() => {
   }
 
   function init() {
-    $('#moveBtns').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && st) act({ type: 'move', dir: +b.dataset.dir }); });
+    $('#moveBtns').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || !st) return; if (b.dataset.push) act({ type: 'push' }); else act({ type: 'move', dir: +b.dataset.dir }); });
     $('#skillBtns').addEventListener('click', (e) => { const b = e.target.closest('[data-sk]'); if (b && st) act({ type: 'skill', id: b.dataset.sk }); });
     document.addEventListener('keydown', (e) => { if (!st || $('#screen-battle').hidden) return; if (e.key === 'ArrowLeft') act({ type: 'move', dir: -1 }); if (e.key === 'ArrowRight') act({ type: 'move', dir: 1 }); const n = +e.key; if (n >= 1 && n <= 9) { const el = document.querySelectorAll('#skillBtns [data-sk]')[n - 1]; if (el) el.click(); } });
   }

@@ -75,6 +75,23 @@
       B.events.push({ type: 'move', side, dist: target });
       return true;
     }
+    if (action.type === 'push') {
+      if (B.dist > 1) return false; // 超近・近距離のみ
+      f.moveDir = 0; f.moveTarget = null;
+      const e = B[other(side)];
+      const pct = clamp(Math.round(75 + (f.stats.pow - e.stats.def) * 0.08), 40, 95);
+      const ok = B.rng() * 100 < pct;
+      f.busy = ok ? 0.65 : 0.75;
+      if (ok) {
+        B.posDist = Math.min(MAX_DIST, B.posDist + 1.4);
+        B.dist = Math.round(B.posDist);
+        e.moveDir = 0; e.moveTarget = null;
+        e.busy = Math.max(e.busy, 1.1);
+        e.mood = 'hurt'; e.moodT = 0.7;
+      }
+      B.events.push({ type: ok ? 'push_hit' : 'push_miss', side, skill: { id: 'push', name: 'つきとばし', type: 'pow' }, dmg: 0, hitPct: pct, t: B.t });
+      return true;
+    }
     if (action.type === 'skill') {
       const sk = f.skills.find((s) => s.id === action.id);
       if (!sk || f.guts < sk.guts || sk.range !== RANGE[B.dist]) return false;
