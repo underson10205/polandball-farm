@@ -200,7 +200,7 @@ window.PFRanch = (() => {
           ? `<span class="lack">${r.name}${r.need} (あと${r.lack}たりない)</span>`
           : `<span class="met">${r.name}${r.need} OK</span>`).join(' ');
       }
-      return `<div class="campRow"><div><span class="chip ${sk.type}">${sk.name}</span> <small>きょり:${rName} / 威力${sk.power} / ガッツ${sk.guts}</small></div><div class="campReq">${stHtml}</div></div>`;
+      return `<div class="campRow"><div><span class="chip ${sk.type}">${sk.name}</span> <small>きょり:${rName} / 威力${sk.power} / 命中${sk.acc}% / ガッツ${sk.guts}</small></div><div class="campReq">${stHtml}</div></div>`;
     }).join('');
     const canGo = G.money >= pv.camp.cost && !G.ranch.injured;
     $('#modalCard').innerHTML = `<h2 style="text-align:center">✈️ ${pv.camp.name}</h2>

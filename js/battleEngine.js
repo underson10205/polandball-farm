@@ -41,7 +41,7 @@
   function calcHitChance(f, e, sk, gutsOverride) {
     const g = gutsOverride == null ? f.guts : gutsOverride;
     const gutsDelta = (g - 50) / 50; // -1.0 (g=0) 〜 +0.98 (g=99)
-    return clamp(Math.round(sk.acc * 0.8 + (f.stats.ski - e.stats.spd) * 0.1 + gutsDelta * 18), 5, 95);
+    return clamp(Math.round(sk.acc + (f.stats.ski - e.stats.spd) * 0.1 + gutsDelta * 18), 5, 98);
   }
 
   function resolveSkill(B, side, sk, preGuts) {
