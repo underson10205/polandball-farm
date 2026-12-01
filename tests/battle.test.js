@@ -13,9 +13,9 @@ const fighter = (charId, target, skills, fatigue) => ({ charId, stats: T.enemySt
   assert.strictEqual(b.dist, 1);
   assert.strictEqual(B.act(b, 'a', { type: 'skill', id: 'tackle' }), false, 'たいあたりは超近距離のみ');
   assert.strictEqual(B.act(b, 'a', { type: 'skill', id: 'spark' }), true, 'ひらめきは近距離で撃てる');
-  assert.ok(b.a.guts < 30 && b.a.busy > 0);
+  assert.ok(b.a.guts < 50 && b.a.busy > 0);
   assert.strictEqual(B.act(b, 'a', { type: 'move', dir: -1 }), false, 'ビジー中は動けない');
-  B.step(b, 2); assert.ok(b.a.busy === 0 && b.a.guts > 30 - 12, 'ガッツ自然回復');
+  B.step(b, 2); assert.ok(b.a.busy === 0 && b.a.guts > 50 - 12, 'ガッツ自然回復');
   assert.ok(B.act(b, 'a', { type: 'move', dir: -1 })); assert.ok(b.posDist > 0, '押した瞬間はワープせずゆっくり移動開始'); B.step(b, 2); assert.strictEqual(b.dist, 0, '時間をかけて超近へ到達');
   assert.ok(B.act(b, 'a', { type: 'move', dir: 1 })); B.step(b, 2); assert.strictEqual(b.dist, 1);
   b.a.busy = 0; b.a.guts = 0; assert.strictEqual(B.act(b, 'a', { type: 'skill', id: 'spark' }), false, 'ガッツ不足');
@@ -103,7 +103,7 @@ console.log('OK: バトル・大会');
   // ゲスト側の入力はホストの act() で処理される (b側)
   const h2 = B.createBattle({ a: spec('poland', 200), b: spec('japan', 200), rng: seeded(2), ai: { a: null, b: null } });
   const midSkill = h2.b.skills.find((x) => x.range === 'near'); assert.ok(midSkill, '近距離技がある');
-  assert.ok(B.act(h2, 'b', { type: 'skill', id: midSkill.id }) && h2.b.guts < 30); assert.strictEqual(B.act(h2, 'b', { type: 'skill', id: midSkill.id }), false, 'ビジー中');
+  assert.ok(B.act(h2, 'b', { type: 'skill', id: midSkill.id }) && h2.b.guts < 50); assert.strictEqual(B.act(h2, 'b', { type: 'skill', id: midSkill.id }), false, 'ビジー中');
 }
 
 // 9) ガッツによる命中率・ダメージ変動 & CPUのガッツ貯め思考
@@ -147,5 +147,14 @@ console.log('OK: バトル・大会');
   assert.ok(pb.b.busy >= 1.0, '相手が少しの間ひるむ');
   pb.a.busy = 0; pb.posDist = 2; pb.dist = 2;
   assert.strictEqual(B.act(pb, 'a', { type: 'push' }), false, '中・遠距離ではつきとばし不可');
+}
+// 11) 初期ガッツ50 & 近づく方が下がるより速い
+{
+  const cb = B.createBattle({ a: fighter('poland', 200), b: fighter('poland', 200), rng: () => 0.5, ai: { a: null, b: null }, startDist: 1 });
+  assert.strictEqual(cb.a.guts, 50, '初期ガッツは50');
+  B.act(cb, 'a', { type: 'move', dir: -1 }); // aが近づく
+  B.act(cb, 'b', { type: 'move', dir: 1 });  // bが下がる
+  B.step(cb, 0.5);
+  assert.ok(cb.posDist < 1.0, '同ステータスなら近づく方が下がるより速く距離が縮まる');
 }
 console.log('OK: 通信同期');

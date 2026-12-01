@@ -18,7 +18,7 @@
     const skills = (spec.skills || []).map((id) => Skills.BY_ID[id]).filter(Boolean);
     return {
       name: spec.name || ch.name, charId: spec.charId, stats, skills, maxHp: stats.lif, hp: stats.lif,
-      guts: spec.guts == null ? 30 : spec.guts, busy: 0,
+      guts: spec.guts == null ? 50 : spec.guts, busy: 0,
       gutsRate: ch.gutsSpeed || 3.6, // キャラ固有のガッツ回復速度(鍛えられない)
       moveSpeed: 0.72 + (stats.spd / 999) * 0.42, // 1段階あたり約0.9〜1.4秒かけてゆっくり移動
       moveDir: 0, moveTarget: null,
@@ -144,7 +144,8 @@
       f.guts = Math.min(GUTS_MAX, f.guts + f.gutsRate * dt);
       f.moodT = Math.max(0, f.moodT - dt); if (f.moodT === 0) f.mood = 'normal';
       if (f.busy <= 0 && f.moveDir !== 0 && f.moveTarget != null) {
-        const delta = f.moveDir * f.moveSpeed * dt;
+        const speed = f.moveSpeed * (f.moveDir < 0 ? 1.35 : 0.78); // 近づく方が下がるより速い
+        const delta = f.moveDir * speed * dt;
         const next = B.posDist + delta;
         if ((f.moveDir < 0 && next <= f.moveTarget) || (f.moveDir > 0 && next >= f.moveTarget)) {
           B.posDist = f.moveTarget; f.moveDir = 0; f.moveTarget = null;
