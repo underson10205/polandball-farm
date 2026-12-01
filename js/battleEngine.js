@@ -181,7 +181,7 @@
   function sanitizeSpec(spec) {
     if (!spec || typeof spec !== 'object' || !Chars.BY_ID[spec.charId]) return null;
     const stats = {};
-    for (const k of Chars.STAT_KEYS) { const v = Number(spec.stats && spec.stats[k]); if (!Number.isFinite(v)) return null; stats[k] = clamp(Math.round(v), 1, 9999); }
+    for (const k of Chars.STAT_KEYS) { const v = Number(spec.stats && spec.stats[k]); if (!Number.isFinite(v)) return null; stats[k] = clamp(Math.round(v), 1, 2000); }
     const skills = (Array.isArray(spec.skills) ? spec.skills : []).filter((id) => Skills.BY_ID[id]).slice(0, 12);
     if (!skills.length) return null;
     return { charId: spec.charId, name: String(spec.name || Chars.BY_ID[spec.charId].name).slice(0, 20), stats, skills, fatigue: 0 };

@@ -27,7 +27,7 @@ window.PFRanch = (() => {
       const d = lastGains[k];
       const delta = d ? `<em class="delta ${d > 0 ? 'up' : 'dn'}">${d > 0 ? '+' + d : d}</em>` : '';
       const sg = ch.statGrowth[k];
-      return `<div class="stat"><span>${STAT_NAMES[k]} <i class="gr" style="background:${PFChars.STAT_GROWTH_COLOR[sg]}" title="${PFChars.STAT_GROWTH_DESC[sg]}">${sg}</i></span>${bar(m.stats[k] <= 1000 ? m.stats[k] * 0.06 : 60 + (m.stats[k] - 1000) / 8999 * 40, 100)}<b>${m.stats[k]}</b>${delta}</div>`;
+      return `<div class="stat"><span>${STAT_NAMES[k]} <i class="gr" style="background:${PFChars.STAT_GROWTH_COLOR[sg]}" title="${PFChars.STAT_GROWTH_DESC[sg]}">${sg}</i></span>${bar(m.stats[k], 2000)}<b>${m.stats[k]}</b>${delta}</div>`;
     }).join('') +
       `<div class="stat"><span>ガッツ回復</span>${bar(ch.gutsSpeed, 5.2, '#4da6ff')}<b style="width:auto">${ch.gutsSpeed.toFixed(1)}/秒(${ch.gutsSpeedLabel}・固定)</b></div>` +
       `<div class="skills">${m.skills.map((id) => { const s = PFSkills.BY_ID[id]; return `<span class="chip ${s.type}">${s.name}</span>`; }).join('')}</div>`;
