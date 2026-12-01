@@ -88,11 +88,42 @@
     return {
       uid: Date.now().toString(36) + ri(rng, 100, 999), charId, name: ch.name, week: 0,
       lifespan: ch.lifespan + ri(rng, -6, 6), stats, fatigue: 0, injured: 0,
-      skills: opts.skills ? opts.skills.slice() : ['tackle', 'spark'], charm: false, fedMonth: -1, itemUsedWeek: -1,
+      skills: opts.skills ? opts.skills.slice() : ['tackle', 'spark'], equippedSkills: (opts.skills ? opts.skills.slice() : ['tackle', 'spark']), charm: false, fedMonth: -1, itemUsedWeek: -1,
       invite: null, trainCount: 0, retiring: false, peakFlags: { near: false, on: false, end: false }, cupRank: 0, wonCups: [],
     };
   }
   function newGame() { return { money: 3000, items: {}, ranch: null, retired: [], hall: [], discovered: [], breederRank: 0, trophies: [] }; }
+
+  const MAX_EQUIP_PER_RANGE = 4;
+  function getEquippedSkills(m) {
+    if (!m) return [];
+    if (!Array.isArray(m.equippedSkills)) {
+      const cnt = {};
+      m.equippedSkills = (m.skills || []).filter((id) => {
+        const sk = Skills.BY_ID[id]; if (!sk) return false;
+        cnt[sk.range] = (cnt[sk.range] || 0) + 1;
+        return cnt[sk.range] <= MAX_EQUIP_PER_RANGE;
+      });
+    }
+    return m.equippedSkills;
+  }
+  function toggleEquipSkill(G, skillId) {
+    const m = G.ranch; if (!m || !m.skills.includes(skillId)) return { ok: false, msgs: ['おぼえていない技だよ'] };
+    const eq = getEquippedSkills(m);
+    const idx = eq.indexOf(skillId);
+    if (idx >= 0) {
+      if (eq.length <= 1) return { ok: false, msgs: ['さいてい1つは技をセットしてね！'] };
+      eq.splice(idx, 1);
+      return { ok: true, equipped: false, msgs: [`「${Skills.BY_ID[skillId].name}」をはずした`] };
+    }
+    const sk = Skills.BY_ID[skillId];
+    const sameRangeCount = eq.filter((id) => Skills.BY_ID[id] && Skills.BY_ID[id].range === sk.range).length;
+    if (sameRangeCount >= MAX_EQUIP_PER_RANGE) {
+      return { ok: false, msgs: [`おなじ距離にセットできる技は最大${MAX_EQUIP_PER_RANGE}つまでだよ！`] };
+    }
+    eq.push(skillId);
+    return { ok: true, equipped: true, msgs: [`「${sk.name}」をセットした！`] };
+  }
 
   function startRanch(G, charId, rng, opts) {
     if (G.ranch) throw new Error('すでにそだてちゅうです');
@@ -136,7 +167,7 @@
   function finalizeRetire(G) {
     const m = G.ranch; if (!m || !m.retiring) return null;
     const rec = { uid: m.uid, charId: m.charId, name: m.name, stats: { ...m.stats }, skills: m.skills.slice(), weeks: m.week, merged: false };
-    G.retired.push(rec); G.hall.push({ ...rec, stats: { ...rec.stats }, skills: rec.skills.slice() });
+    G.retired.push(rec); G.hall.push({ ...rec, stats: { ...rec.stats }, skills: getEquippedSkills(m).slice() });
     G.ranch = null; return rec;
   }
 
@@ -245,12 +276,18 @@
     m.fatigue = clamp(m.fatigue + 30, 0, 100);
     const cand = Skills.SKILLS.filter((s) => !m.skills.includes(s.id) && rule.filter(s) && Object.entries(s.req).every(([k, v]) => m.stats[k] >= v)).sort((a, b) => b.power - a.power);
     let learned = null;
-    if (cand.length) { learned = cand[0]; m.skills.push(learned.id); msgs.push(`🌟 新しい技「${learned.name}」をおぼえた！`); }
+    if (cand.length) {
+      learned = cand[0]; m.skills.push(learned.id);
+      const eq = getEquippedSkills(m);
+      const same = eq.filter((id) => Skills.BY_ID[id] && Skills.BY_ID[id].range === learned.range).length;
+      if (same < MAX_EQUIP_PER_RANGE) eq.push(learned.id);
+      msgs.push(`🌟 新しい技「${learned.name}」をおぼえた！`);
+    }
     else msgs.push('ステータスがたりなくて、新しい技はおぼえられなかった…');
     msgs.push(...advanceWeeks(G, 4, rng));
     return { ok: true, learned, msgs };
   }
 
-  const api = { LIGHT, HEAVY, FOODS, ITEMS, STAGES, CAP, calendar, stageOf, growthMult, newGame, newMonster, startRanch, advanceWeeks, finalizeRetire, doTrain, doRest, doFeed, buy, sellGem, useItem, goCamp, campPreview, failChance, injuryChance, CAMP_RULES };
+  const api = { LIGHT, HEAVY, FOODS, ITEMS, STAGES, CAP, calendar, stageOf, growthMult, newGame, newMonster, startRanch, advanceWeeks, finalizeRetire, doTrain, doRest, doFeed, buy, sellGem, useItem, goCamp, campPreview, getEquippedSkills, toggleEquipSkill, MAX_EQUIP_PER_RANGE, failChance, injuryChance, CAMP_RULES };
   if (isNode) module.exports = api; else root.PFFarm = api;
 })(typeof window !== 'undefined' ? window : globalThis);

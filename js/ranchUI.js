@@ -30,7 +30,7 @@ window.PFRanch = (() => {
       return `<div class="stat"><span>${STAT_NAMES[k]} <i class="gr" style="background:${PFChars.STAT_GROWTH_COLOR[sg]}" title="${PFChars.STAT_GROWTH_DESC[sg]}">${sg}</i></span>${bar(m.stats[k], 2000)}<b>${m.stats[k]}</b>${delta}</div>`;
     }).join('') +
       `<div class="stat"><span>ガッツ回復</span>${bar(ch.gutsSpeed, 5.2, '#4da6ff')}<b style="width:auto">${ch.gutsSpeed.toFixed(1)}/秒(${ch.gutsSpeedLabel}・固定)</b></div>` +
-      `<div class="skills">${m.skills.map((id) => { const s = PFSkills.BY_ID[id]; return `<span class="chip ${s.type}">${s.name}</span>`; }).join('')}</div>`;
+      `<div class="skills">${F.getEquippedSkills(m).map((id) => { const s = PFSkills.BY_ID[id]; return `<span class="chip ${s.type}">${s.name}</span>`; }).join('')} <button id="skillSetBtn" class="miniBtn" type="button">🔧 技セット(${F.getEquippedSkills(m).length}/${m.skills.length})</button></div>`;
     const dis = m.injured ? 'disabled' : '';
     $('#cLight').innerHTML = F.LIGHT.map((t) => `<button ${dis} data-t="${t.id}">${t.name}<small>${STAT_NAMES[t.main]}</small></button>`).join('');
     $('#cHeavy').innerHTML = F.HEAVY.map((t) => `<button class="heavy" ${dis} data-t="${t.id}">${t.name}<small>${STAT_NAMES[t.main]}↑${STAT_NAMES[t.down]}↓</small></button>`).join('');
@@ -172,7 +172,7 @@ window.PFRanch = (() => {
       const enemy = PFTournament.makeEnemy(rankIdx, round, rng);
       PFBattleUI.previewAndStart({
         title: `${cup.name} ${PFTournament.ROUND_NAMES[round]} vs ${enemy.name}`,
-        player: { charId: m.charId, name: m.name, stats: m.stats, skills: m.skills, fatigue: m.fatigue }, enemy,
+        player: { charId: m.charId, name: m.name, stats: m.stats, skills: F.getEquippedSkills(m), fatigue: m.fatigue }, enemy,
         onEnd: (win) => {
           if (win) { won++; round++; }
           if (win && round < 3) { log([`${PFTournament.ROUND_NAMES[round - 1]}とっぱ！`]); return next(); }
@@ -216,9 +216,42 @@ window.PFRanch = (() => {
     $('#campGoBtn').onclick = () => { $('#modal').hidden = true; afterAction(F.goCamp(G, campId, rng)); };
   }
 
+  // 技のセット／外すモーダル（距離ごとに最大4つ）
+  function skillSetModal() {
+    const m = G.ranch; if (!m) return;
+    const eq = F.getEquippedSkills(m);
+    let errMsg = '';
+    const drawModal = () => {
+      const blocks = PFBattle.RANGE.map((rk) => {
+        const list = m.skills.map((id) => PFSkills.BY_ID[id]).filter((s) => s && s.range === rk);
+        const eqCount = list.filter((s) => eq.includes(s.id)).length;
+        const btns = list.length ? list.map((s) => {
+          const on = eq.includes(s.id);
+          return `<button class="skToggle ${on ? 'on ' + s.type : 'off'}" data-eq="${s.id}">${on ? '✅ ' : ''}${s.name}<small>威力${s.power} / 命中${s.acc}% / ガッツ${s.guts}</small></button>`;
+        }).join('') : '<em style="font-size:12px;color:#888">おぼえている技なし</em>';
+        return `<div class="skGroup"><div class="skHead">きょり：${PFBattle.RANGE_NAMES[rk]}（セット ${eqCount}/${F.MAX_EQUIP_PER_RANGE}）</div><div class="skGrid">${btns}</div></div>`;
+      }).join('');
+      $('#modalCard').innerHTML = `<h2 style="text-align:center">🔧 技のセット（各距離4つまで）</h2>
+        ${errMsg ? `<div class="warn" style="text-align:center;font-weight:900;margin-bottom:6px">${errMsg}</div>` : ''}
+        ${blocks}
+        <button class="close">とじる</button>`;
+      $('#modal').hidden = false;
+      $('#modalCard .close').onclick = () => { $('#modal').hidden = true; render(); };
+      $('#modalCard').querySelectorAll('[data-eq]').forEach((b) => {
+        b.onclick = () => {
+          const r = F.toggleEquipSkill(G, b.dataset.eq);
+          errMsg = r.ok ? '' : r.msgs[0];
+          save(); drawModal();
+        };
+      });
+    };
+    drawModal();
+  }
+
   function bind() {
     $('#screen-ranch').addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b || b.disabled || !G.ranch) return;
+      if (b.id === 'skillSetBtn') { skillSetModal(); return; }
       if (b.dataset.t) { const r = F.doTrain(G, b.dataset.t, rng); afterAction(r, r.kind); }
       else if (b.dataset.cup) { if (confirm('大会に出る？ (3かいせんかちぬき・おわると1しゅうたつ)')) cupFlow(+b.dataset.cup); }
       else if (b.dataset.act === 'rest') afterAction(F.doRest(G, rng));

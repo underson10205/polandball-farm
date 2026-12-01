@@ -123,4 +123,22 @@ for (let seed = 1; seed <= 30; seed++) {
   assert.strictEqual(on, 1, 'ピーク突入通知は1回');
   assert.strictEqual(end, 1, 'ピーク終了通知は1回');
 }
+// 11) 技の自由なセット／外し・同一距離最大4つ制限
+{
+  const G = F.newGame(); F.startRanch(G, 'poland', seeded(30));
+  const m = G.ranch;
+  assert.deepStrictEqual(F.getEquippedSkills(m), ['tackle', 'spark']);
+  assert.ok(F.toggleEquipSkill(G, 'spark').ok, 'ひらめきを外せる');
+  assert.strictEqual(F.toggleEquipSkill(G, 'tackle').ok, false, '最後の1つは外せない');
+  // 同じ距離(close)の4技を全部覚えさせてセット
+  m.skills = ['tackle', 'headbutt', 'slam', 'treaty', 'spark'];
+  m.equippedSkills = ['tackle', 'headbutt', 'slam', 'treaty'];
+  assert.ok(F.toggleEquipSkill(G, 'spark').ok, '別距離(near)なら5つ目でもセット可');
+  // 仮想的にclose技が5つ目だった場合のガード確認
+  const S = require('../js/data/skills.js');
+  S.BY_ID.__test_close5 = { id: '__test_close5', name: 'テスト', type: 'pow', range: 'close', guts: 10, power: 10, acc: 80, req: {} };
+  m.skills.push('__test_close5');
+  assert.strictEqual(F.toggleEquipSkill(G, '__test_close5').ok, false, '同じ距離5つ目はセット不可');
+  delete S.BY_ID.__test_close5;
+}
 console.log('OK: 育成エンジン');
