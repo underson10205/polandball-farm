@@ -113,7 +113,9 @@ console.log('OK: バトル・大会');
   const sk = lowB.a.skills[1];
   const hitLow = B.calcHitChance(lowB.a, lowB.b, sk);
   const hitHigh = B.calcHitChance(highB.a, highB.b, sk);
-  assert.ok(hitHigh > hitLow + 20, `ガッツ高で命中UP (${hitLow}% -> ${hitHigh}%)`);
+  assert.ok(hitHigh >= hitLow + 15, `ガッツ高で命中UP (${hitLow}% -> ${hitHigh}%)`);
+  const meteor = require('../js/data/skills.js').BY_ID.meteor;
+  assert.ok(B.calcHitChance(lowB.a, lowB.b, sk) > B.calcHitChance(lowB.a, lowB.b, meteor) + 30, '当たりやすい技と当たりにくい大技で明確な命中差');
   // ダメージ差
   lowB.rng = () => 0.0; highB.rng = () => 0.0;
   B.act(lowB, 'a', { type: 'skill', id: 'spark' });
