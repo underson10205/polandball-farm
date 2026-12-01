@@ -15,7 +15,7 @@
     { max: 9, id: 'last', name: '引退まぢか', mult: 0.5 },
   ];
   const WEEKS_PER_MONTH = 4, WEEKS_PER_YEAR = 48;
-  const CAP = 999;
+  const CAP = 9999;
 
   const LIGHT = [
     { id: 'run', name: '走り込み', main: 'lif' }, { id: 'dumbbell', name: 'ダンベル', main: 'pow' },

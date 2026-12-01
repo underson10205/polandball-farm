@@ -17,8 +17,8 @@
 
   function enemyStats(charId, target, factor) {
     const mult = PROFILES[Chars.BY_ID[charId].profile]; const out = {};
-    STAT_KEYS.forEach((k, i) => { out[k] = Math.min(999, Math.round(target * mult[i] * factor)); });
-    out.lif = Math.min(999, Math.round(out.lif * 2 + 50)); // 育成キャラのライフ式に合わせる
+    STAT_KEYS.forEach((k, i) => { out[k] = Math.min(9999, Math.round(target * mult[i] * factor)); });
+    out.lif = Math.min(9999, Math.round(out.lif * 2 + 50)); // 育成キャラのライフ式に合わせる
     return out;
   }
   // ステータスが条件を満たす技のうち、威力の高いもの(各タイプ上位)を使う

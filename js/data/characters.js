@@ -139,7 +139,7 @@
     const out = {};
     STAT_KEYS.forEach((k, i) => { out[k] = Math.round(base * mult[i]); });
     // ライフだけは大きめに
-    out.lif = Math.min(999, Math.round(out.lif * 2 + 50));
+    out.lif = Math.min(9999, Math.round(out.lif * 2 + 50));
     return out;
   }
 

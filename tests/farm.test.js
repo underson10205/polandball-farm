@@ -79,7 +79,7 @@ for (let seed = 1; seed <= 30; seed++) {
     else if (a < 0.33 && m.invite) { E.start(G, rng); while (G.explore) E.choose(G, Math.floor(rng() * 3), rng); }
     else if (a < 0.5) F.doTrain(G, F.HEAVY[Math.floor(rng() * 4)].id, rng);
     else F.doTrain(G, F.LIGHT[Math.floor(rng() * 6)].id, rng);
-    if (G.ranch) { Object.values(G.ranch.stats).forEach((v) => assert.ok(v >= 1 && v <= 999)); assert.ok(G.ranch.fatigue >= 0 && G.ranch.fatigue <= 100); }
+    if (G.ranch) { Object.values(G.ranch.stats).forEach((v) => assert.ok(v >= 1 && v <= 9999)); assert.ok(G.ranch.fatigue >= 0 && G.ranch.fatigue <= 100); }
     if (G.ranch && G.ranch.retiring) F.finalizeRetire(G);
   }
   assert.strictEqual(G.ranch, null, '引退する'); assert.strictEqual(G.retired.length, 1); assert.strictEqual(G.hall.length, 1);

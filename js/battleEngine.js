@@ -20,7 +20,7 @@
       name: spec.name || ch.name, charId: spec.charId, stats, skills, maxHp: stats.lif, hp: stats.lif,
       guts: spec.guts == null ? 50 : spec.guts, busy: 0,
       gutsRate: ch.gutsSpeed || 3.6, // キャラ固有のガッツ回復速度(鍛えられない)
-      moveSpeed: 0.72 + (stats.spd / 999) * 0.42, // 1段階あたり約0.9〜1.4秒かけてゆっくり移動
+      moveSpeed: 0.72 + Math.min(1, stats.spd / 2000) * 0.48, // 1段階あたり約0.9〜1.4秒かけてゆっくり移動
       moveDir: 0, moveTarget: null,
       moodT: 0, mood: 'normal',
     };
@@ -181,7 +181,7 @@
   function sanitizeSpec(spec) {
     if (!spec || typeof spec !== 'object' || !Chars.BY_ID[spec.charId]) return null;
     const stats = {};
-    for (const k of Chars.STAT_KEYS) { const v = Number(spec.stats && spec.stats[k]); if (!Number.isFinite(v)) return null; stats[k] = clamp(Math.round(v), 1, 999); }
+    for (const k of Chars.STAT_KEYS) { const v = Number(spec.stats && spec.stats[k]); if (!Number.isFinite(v)) return null; stats[k] = clamp(Math.round(v), 1, 9999); }
     const skills = (Array.isArray(spec.skills) ? spec.skills : []).filter((id) => Skills.BY_ID[id]).slice(0, 12);
     if (!skills.length) return null;
     return { charId: spec.charId, name: String(spec.name || Chars.BY_ID[spec.charId].name).slice(0, 20), stats, skills, fatigue: 0 };

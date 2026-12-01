@@ -9,7 +9,7 @@ assert.strictEqual(CHARACTERS.length, 48, '全48体');
 assert.strictEqual(new Set(CHARACTERS.map((c) => c.id)).size, 48, 'ID重複なし');
 const counts = { G: 12, F: 9, E: 8, D: 6, C: 5, B: 3, A: 3, S: 2 };
 RANKS.forEach((r) => assert.strictEqual(CHARACTERS.filter((c) => c.rank === r).length, counts[r], `${r}ランク数`));
-CHARACTERS.forEach((c) => STAT_KEYS.forEach((k) => assert.ok(c.base[k] > 0 && c.base[k] <= 999, `${c.id}.${k}`)));
+CHARACTERS.forEach((c) => STAT_KEYS.forEach((k) => assert.ok(c.base[k] > 0 && c.base[k] <= 9999, `${c.id}.${k}`)));
 
 // レシピ: 36件 / 参照存在 / 結果ランクが素材より上 / 結果の重複なし / ペア重複なし
 assert.strictEqual(RECIPES.length, 36, 'G以外の36体ぶんのレシピ');

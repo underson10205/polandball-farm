@@ -96,3 +96,5 @@ button.sk small { display:block; font-size:10px; } .auto { font-weight:900; font
 
 .stat span:first-child { width:104px; display:flex; align-items:center; justify-content:space-between; padding-right:4px; }
 .gr { font-style:normal; font-size:11px; font-weight:900; color:#fff; border-radius:5px; padding:0 5px; line-height:1.4; }
+
+.stat b { width:44px; }

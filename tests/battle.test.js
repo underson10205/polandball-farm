@@ -58,7 +58,7 @@ function winRate(aTarget, bTarget, n, fatA) {
 }
 // 6) 大会: 敵生成・賞金・ブリーダーランク・週経過
 {
-  T.CUPS.forEach((c, i) => [0, 1, 2].forEach((r) => { const e = T.makeEnemy(i, r, seeded(i * 3 + r)); assert.ok(e.skills.length >= 2 && Object.values(e.stats).every((v) => v >= 1 && v <= 999), `${c.rank} r${r}`); }));
+  T.CUPS.forEach((c, i) => [0, 1, 2].forEach((r) => { const e = T.makeEnemy(i, r, seeded(i * 3 + r)); assert.ok(e.skills.length >= 2 && Object.values(e.stats).every((v) => v >= 1 && v <= 9999), `${c.rank} r${r}`); }));
   const G = F.newGame(); F.startRanch(G, 'poland', seeded(1)); const m = G.ranch;
   assert.strictEqual(T.cupAvailable(m), false); m.week = 3; assert.strictEqual(T.cupAvailable(m), true); m.injured = 1; assert.strictEqual(T.cupAvailable(m), false); m.injured = 0;
   assert.strictEqual(T.unlockedCups(G).length, 1);
@@ -85,7 +85,7 @@ console.log('OK: バトル・大会');
   assert.strictEqual(B.sanitizeSpec(null), null); assert.strictEqual(B.sanitizeSpec({ charId: 'nope', stats: {}, skills: ['tackle'] }), null);
   assert.strictEqual(B.sanitizeSpec({ charId: 'poland', stats: { lif: 1 }, skills: ['tackle'] }), null, 'ステ欠損は拒否');
   const ok = B.sanitizeSpec({ charId: 'poland', stats: { lif: 99999, pow: -5, int: 10, ski: 10, spd: 10, def: 10 }, skills: ['tackle', 'hack', 'spark'], fatigue: 99 });
-  assert.ok(ok && ok.stats.lif === 999 && ok.stats.pow === 1 && ok.skills.join() === 'tackle,spark' && ok.fatigue === 0, '範囲外はクランプ・未知の技は除外');
+  assert.ok(ok && ok.stats.lif === 9999 && ok.stats.pow === 1 && ok.skills.join() === 'tackle,spark' && ok.fatigue === 0, '範囲外はクランプ・未知の技は除外');
   const spec = (id, t) => ({ charId: id, stats: T.enemyStats(id, t, 1), skills: T.enemySkills(T.enemyStats(id, t, 1)) });
   const host = B.createBattle({ a: spec('prussia', 300), b: spec('japan', 280), rng: seeded(9), ai: { a: 2, b: 2 } });
   const guest = B.createBattle({ a: spec('prussia', 300), b: spec('japan', 280), rng: seeded(1), ai: { a: null, b: null } });
