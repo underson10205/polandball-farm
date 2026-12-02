@@ -166,29 +166,42 @@
     const cur = RANGE[B.dist];
     const score = (s) => s.power * Math.pow(s.type === 'pow' ? f.stats.pow : f.stats.int, 0.6) * calcHitChance(f, e, s) / 100;
     const usable = f.skills.filter((s) => s.range === cur && f.guts >= s.guts);
-    const bestAll = f.skills.slice().sort((a, b) => score(b) - score(a))[0];
+    const hasMidFar = f.skills.some((s) => s.range === 'mid' || s.range === 'far');
     const desiredGuts = 45 + level * 12;
-    if (bestAll && bestAll.range !== cur && (!usable.length || score(bestAll) > score(usable[0]) * 1.6) && rng() < 0.4 + level * 0.1) {
-      const want = RANGE.indexOf(bestAll.range);
-      if (want > B.dist && B.dist === 0 && rng() < 0.45) return { type: 'push' };
+
+    // 超近距離(0)で張り付いているとき：中・遠距離技を持つキャラは積極的に「つきとばし」！
+    // それ以外でも膠着を崩すために一定確率でつきとばしを使う
+    if (B.dist === 0) {
+      const pushChance = hasMidFar ? (f.guts >= 35 ? 0.52 : 0.38) : 0.22;
+      if (rng() < pushChance) return { type: 'push' };
+    }
+
+    // 持っている技の距離が複数ある場合、同じ距離に居座らずいろんな距離へ動いて技を使う
+    const otherRanges = [...new Set(f.skills.map((s) => s.range))].filter((r) => r !== cur);
+    if (otherRanges.length && rng() < (usable.length ? 0.34 : 0.72)) {
+      const targetRange = otherRanges[Math.floor(rng() * otherRanges.length)];
+      const want = RANGE.indexOf(targetRange);
+      if (want > B.dist && B.dist === 0 && rng() < 0.65) return { type: 'push' };
       const d = want < B.dist ? -1 : 1;
       if (want !== B.dist && canMove(B, side, d)) return { type: 'move', dir: d };
     }
+
     if (usable.length) {
       const best = usable.slice().sort((a, b) => score(b) - score(a))[0];
       const canFinish = e.hp <= best.power * 0.8;
       if (!canFinish && f.guts < desiredGuts) {
-        const waitP = clamp(0.5 + (desiredGuts - f.guts) / 110, 0.45, 0.82);
+        const waitP = clamp(0.45 + (desiredGuts - f.guts) / 115, 0.40, 0.78);
         if (rng() < waitP) return null;
       }
-      if (f.skills.some((s) => s.range === cur && s.power > best.power && s.guts - f.guts <= 12) && rng() < 0.65) return null;
-      const pickBest = rng() < 0.45 + level * 0.16;
+      if (f.skills.some((s) => s.range === cur && s.power > best.power && s.guts - f.guts <= 14) && rng() < 0.65) return null;
+      const pickBest = rng() < 0.45 + level * 0.14;
       return { type: 'skill', id: (pickBest ? best : usable[Math.floor(rng() * usable.length)]).id };
     }
-    if (f.guts < 25 && rng() < 0.5) return null;
-    const reach = f.skills.filter((s) => f.guts >= s.guts - 15).sort((a, b) => score(b) - score(a))[0];
-    if (reach && rng() < 0.45 + level * 0.15) {
+    if (f.guts < 25 && rng() < 0.4) return null;
+    const reach = f.skills.filter((s) => f.guts >= s.guts - 18).sort((a, b) => score(b) - score(a))[0];
+    if (reach) {
       const want = RANGE.indexOf(reach.range);
+      if (want > B.dist && B.dist === 0 && rng() < 0.7) return { type: 'push' };
       const d = want < B.dist ? -1 : 1;
       if (want !== B.dist && canMove(B, side, d)) return { type: 'move', dir: d };
     }
