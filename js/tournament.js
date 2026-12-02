@@ -9,11 +9,11 @@
   // 各ランク大会の敵ステータス目安 (1ステータスあたり) と賞金
   const CUPS = [
     ...RANKS.map((rank, i) => ({
-      rank, name: `${rank}級カップ`, target: [100, 160, 240, 330, 430, 540, 660, 800][i],
+      rank, name: `${rank}級カップ`, target: [120, 220, 360, 520, 720, 960, 1280, 1650][i],
       prize: [1000, 2000, 4000, 7000, 12000, 20000, 35000, 60000][i], ai: i < 3 ? 1 : i < 6 ? 2 : 3, rounds: 3,
     })),
-    { rank: 'FOUR', name: '👑 四天王大会', target: 1150, prize: 100000, ai: 3, rounds: 3 },
-    { rank: 'LEGEND', name: '🌟 レジェンドカップ', target: 1600, prize: 200000, ai: 3, rounds: 1, isLegend: true },
+    { rank: 'FOUR', name: '👑 四天王大会', target: 2150, prize: 100000, ai: 3, rounds: 3 },
+    { rank: 'LEGEND', name: '🌟 レジェンドカップ', target: 2500, prize: 200000, ai: 3, rounds: 1, isLegend: true },
   ];
   const ROUND_FACTOR = [0.85, 1.0, 1.15];
   const ROUND_NAMES = ['1回戦', '準決勝', '決勝'];
