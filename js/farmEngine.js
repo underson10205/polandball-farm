@@ -47,9 +47,9 @@
     charm: { name: '🍀 トレーニングおまもり', price: 800, desc: 'つぎのトレーニングがだいせいこう' },
     goldapple: { name: '🍏 こがねのリンゴ', price: 0, desc: 'じゅみょうが8しゅうのびる (ひばい品)' },
     star_shard: { name: '⭐ ほしのかけら', price: 0, desc: 'ぜんステータス+15 (ひばい品)' },
-    gold_coin: { name: '🪙 おうごんのコイン', price: 0, desc: 'うると800Gになる (換金アイテム)', sell: 800 },
-    silver_cup: { name: '🏺 ぎんのつぼ', price: 0, desc: 'うると1500Gになる (換金アイテム)', sell: 1500 },
-    ancient_gem: { name: '💎 こだいのほうせき', price: 0, desc: 'うると2500Gになる (換金アイテム)', sell: 2500 },
+    gold_coin: { name: '🪙 おうごんのコイン', price: 0, desc: 'うると2400Gになる (換金アイテム)', sell: 2400 },
+    silver_cup: { name: '🏺 ぎんのつぼ', price: 0, desc: 'うると4500Gになる (換金アイテム)', sell: 4500 },
+    ancient_gem: { name: '💎 こだいのほうせき', price: 0, desc: 'うると7500Gになる (換金アイテム)', sell: 7500 },
   };
   const CAMP_RULES = {
     europe: { gain: ['pow', 'def'], filter: (s) => s.type === 'pow' },
