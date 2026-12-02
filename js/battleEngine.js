@@ -63,7 +63,7 @@
   function calcHitChance(f, e, sk, gutsOverride) {
     const g = gutsOverride == null ? f.guts : gutsOverride;
     const gutsDelta = (g - 50) / 50;
-    return clamp(Math.round(sk.acc + (f.stats.ski - e.stats.spd) * 0.1 + gutsDelta * 18), 5, 98);
+    return clamp(Math.round(sk.acc + (f.stats.ski - e.stats.spd) * 0.1 + gutsDelta * 18), 1, 99);
   }
 
   // ノックバック / つきとばしで相手を後ろ(壁方向)へ吹き飛ばす
