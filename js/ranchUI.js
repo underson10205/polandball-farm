@@ -336,6 +336,21 @@ window.PFRanch = (() => {
         ctx.fillStyle = 'rgba(255,255,255,0.85)';
         for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI + Math.sin(t * 14 + i) * 0.2; ctx.beginPath(); ctx.arc(cx + Math.cos(a) * 44, cy - 34 - Math.abs(Math.sin(t * 12 + i)) * 12, 5, 0, Math.PI * 2); ctx.fill(); }
       };
+    } else if (anim.id === 'h_ski') {
+      // 11) めいちゅう特訓: 高速で動く3つの的をロックオン照準＆レーザーで連続撃ち抜き！
+      moving = false; bx = 48; by = cy;
+      const targets = [[W - 44, 62 + Math.sin(t * 7) * 18], [W - 72, 118 + Math.cos(t * 9) * 20], [W - 36, 158 + Math.sin(t * 8 + 1) * 14]];
+      const curIdx = Math.floor(t * 3) % targets.length;
+      targets.forEach(([tx, ty], i) => {
+        [16, 10, 4].forEach((rr, k) => { ctx.fillStyle = k % 2 ? '#fff' : '#e63946'; ctx.beginPath(); ctx.arc(tx, ty, rr, 0, Math.PI * 2); ctx.fill(); });
+        if (i === curIdx) {
+          // 緑のロックオン照準＋レーザー
+          ctx.strokeStyle = '#00e676'; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.arc(tx, ty, 22, 0, Math.PI * 2); ctx.moveTo(tx - 26, ty); ctx.lineTo(tx + 26, ty); ctx.moveTo(tx, ty - 26); ctx.lineTo(tx, ty + 26); ctx.stroke();
+          ctx.strokeStyle = '#ffea00'; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.moveTo(bx + 34, by - 8); ctx.lineTo(tx, ty); ctx.stroke();
+        }
+      });
     } else if (anim.id === 'rest') {
       // 休養: 星空の下でスヤスヤ昼寝
       moving = false; by = cy + 10;

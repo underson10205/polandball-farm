@@ -27,6 +27,7 @@
     { id: 'h_int', name: 'かしこさ特訓', main: 'int', sub: 'ski', down: 'def' },
     { id: 'h_spd', name: 'かいひ特訓', main: 'spd', sub: 'lif', down: 'pow' },
     { id: 'h_def', name: 'じょうぶ特訓', main: 'def', sub: 'pow', down: 'int' },
+    { id: 'h_ski', name: 'めいちゅう特訓', main: 'ski', sub: 'spd', down: 'lif' },
   ];
   const FOODS = {
     plain: { name: 'ふつうのエサ', price: 0, fatigue: 10, stat: 0 },
