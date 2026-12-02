@@ -90,7 +90,7 @@
     const hitPct = calcHitChance(f, e, sk, preGuts);
     if (rng() * 100 >= hitPct) { return { type: 'miss', side, skill: sk, dmg: 0, hitPct }; }
     const A = sk.type === 'pow' ? f.stats.pow : f.stats.int;
-    const D = sk.type === 'pow' ? e.stats.def : e.stats.def * 0.3 + e.stats.int * 0.3;
+    const D = sk.type === 'pow' ? (e.stats.def + e.stats.pow) / 2 : (e.stats.def + e.stats.int) / 2;
     const gutsDmgMult = 1 + gutsDelta * 0.3;
     let dmg = sk.power * 1.35 * Math.pow(A / (D * 0.55 + 35), 0.82) * gutsDmgMult * (0.9 + rng() * 0.2);
     const crit = rng() < 0.05 + f.stats.ski / (f.stats.ski + 300) * 0.1;
