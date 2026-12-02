@@ -43,7 +43,7 @@ const gameWith = (...recs) => { const G = F.newGame(); recs.forEach((r) => { G.r
   const owned = {}; // charId → record
   const G = F.newGame(); let n = 0;
   const make = (id) => { const r = rec('u' + (n++), id, 150); return r; };
-  ['poland', 'lithuania', 'prussia', 'austria', 'england', 'scotland', 'france', 'spain', 'italy', 'japan', 'muscovy', 'usa13'].forEach((id) => { owned[id] = [make(id)]; });
+  require('../js/data/characters.js').CHARACTERS.filter(c => c.rank === 'G').map(c => c.id).forEach((id) => { owned[id] = [make(id)]; });
   let progress = true;
   while (progress) {
     progress = false;

@@ -5,14 +5,14 @@ const { RECIPES, findResult } = require('../js/data/recipes.js');
 const { SKILLS, UNIQUE_SKILLS, STARTER_UNIQUE } = require('../js/data/skills.js');
 
 // 48体 / ID重複なし / ランク内訳
-assert.strictEqual(CHARACTERS.length, 48, '全48体');
-assert.strictEqual(new Set(CHARACTERS.map((c) => c.id)).size, 48, 'ID重複なし');
-const counts = { G: 12, F: 9, E: 8, D: 6, C: 5, B: 3, A: 3, S: 2 };
+assert.strictEqual(CHARACTERS.length, 100, '全100体');
+assert.strictEqual(new Set(CHARACTERS.map((c) => c.id)).size, 100, 'ID重複なし');
+const counts = { G: 20, F: 19, E: 18, D: 15, C: 11, B: 7, A: 6, S: 4 };
 RANKS.forEach((r) => assert.strictEqual(CHARACTERS.filter((c) => c.rank === r).length, counts[r], `${r}ランク数`));
 CHARACTERS.forEach((c) => STAT_KEYS.forEach((k) => assert.ok(c.base[k] > 0 && c.base[k] <= 3000, `${c.id}.${k}`)));
 
 // レシピ: 36件 / 参照存在 / 結果ランクが素材より上 / 結果の重複なし / ペア重複なし
-assert.strictEqual(RECIPES.length, 36, 'G以外の36体ぶんのレシピ');
+assert.strictEqual(RECIPES.length, 80, 'G以外の80体ぶんのレシピ');
 const results = new Set();
 const pairs = new Set();
 RECIPES.forEach((r) => {
@@ -36,12 +36,12 @@ while (changed) {
   changed = false;
   RECIPES.forEach((r) => { if (have.has(r.a) && have.has(r.b) && !have.has(r.result)) { have.add(r.result); changed = true; } });
 }
-assert.strictEqual(have.size, 48, `到達不可: ${CHARACTERS.filter((c) => !have.has(c.id)).map((c) => c.id)}`);
+assert.strictEqual(have.size, 100, `到達不可: ${CHARACTERS.filter((c) => !have.has(c.id)).map((c) => c.id)}`);
 
 // 技
 assert.strictEqual(new Set(SKILLS.map((s) => s.id)).size, SKILLS.length);
 SKILLS.forEach((s) => assert.ok(['pow', 'int'].includes(s.type) && ['close', 'near', 'mid', 'far'].includes(s.range)));
-assert.strictEqual(UNIQUE_SKILLS.length, 288, '全48体x6固有技');
+assert.strictEqual(UNIQUE_SKILLS.length, 600, '全100体x6固有技');
 CHARACTERS.forEach((c) => assert.ok(STARTER_UNIQUE[c.id], `初期固有技あり: ${c.id}`));
 CHARACTERS.forEach((c) => {
   const pref = c.base.pow > c.base.int ? 'pow' : c.base.int > c.base.pow ? 'int' : 'bal';
@@ -49,4 +49,4 @@ CHARACTERS.forEach((c) => {
     UNIQUE_SKILLS.filter((s) => s.owner === c.id).forEach((s) => assert.strictEqual(s.type, pref, `固有技タイプ一致: ${c.id} ${s.name}`));
   }
 });
-console.log('OK: 48体 / 36レシピ / 全キャラ到達可能 / 技', SKILLS.length);
+console.log('OK: 100体 / 80レシピ / 全キャラ到達可能 / 技', SKILLS.length);
