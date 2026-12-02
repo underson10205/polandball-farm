@@ -54,8 +54,9 @@ window.PFRanch = (() => {
 
   function renderPick() {
     const bench = G.bench || [];
-    $('#benchWrap').hidden = bench.length === 0;
-    const bl = $('#benchList'); bl.innerHTML = '';
+    const bw = $('#benchWrap'), bl = $('#benchList');
+    if (bw) bw.hidden = bench.length === 0;
+    if (bl) bl.innerHTML = '';
     bench.forEach((m) => {
       const ch = BY_ID[m.charId];
       const d = document.createElement('div'); d.className = 'tile';
@@ -63,14 +64,26 @@ window.PFRanch = (() => {
       const cv = document.createElement('canvas'); cv.width = cv.height = 100; FarmRenderer.renderToCanvas(cv, m.charId, 'normal', 0.3); d.appendChild(cv);
       d.insertAdjacentHTML('beforeend', `<div class="nm">${m.name}</div><small>${m.week}/${m.lifespan}しゅう<br>力${m.stats.pow} 賢${m.stats.int} 体${m.stats.lif}</small>`);
       d.onclick = () => { const res = F.resumeBench(G, m.uid); if (res.ok) { logLines = []; lastGains = {}; lastToast = { text: res.msgs[0], kind: '' }; log(res.msgs); render(); } };
-      bl.appendChild(d);
+      if (bl) bl.appendChild(d);
     });
     const g = $('#pickGrid'); g.innerHTML = '';
     CHARACTERS.filter((c) => c.selectable).forEach((c) => {
       const d = document.createElement('div'); d.className = 'tile';
       const cv = document.createElement('canvas'); cv.width = cv.height = 140; FarmRenderer.renderToCanvas(cv, c.id, 'normal', 0.3);
       d.appendChild(cv); d.insertAdjacentHTML('beforeend', `<div class="nm">${c.name}</div><small>${c.profileName}</small>`);
-      d.onclick = () => { if (confirm(`${c.name}をそだてる？`)) { const r = F.startRanch(G, c.id, rng); logLines = []; lastGains = {}; lastToast = { text: r.msgs[0], kind: '' }; log(r.msgs); render(); } };
+      d.onclick = () => {
+        $('#modalCard').innerHTML = `<h2 style="text-align:center">${c.name} をそだてる？</h2><div class="top"></div>
+          <p style="text-align:center">${c.profileName}・${c.growthTypeName}<br>${c.desc}</p>
+          <div style="display:flex;gap:8px"><button id="pickYesBtn" class="big" style="flex:1">そだてる！</button><button id="pickNoBtn" class="close" style="margin:0">やめる</button></div>`;
+        const pcv = document.createElement('canvas'); pcv.width = pcv.height = 150; FarmRenderer.renderToCanvas(pcv, c.id, 'happy', 0.3);
+        $('#modalCard .top').appendChild(pcv);
+        $('#modal').hidden = false;
+        $('#pickNoBtn').onclick = () => { $('#modal').hidden = true; };
+        $('#pickYesBtn').onclick = () => {
+          $('#modal').hidden = true;
+          const r = F.startRanch(G, c.id, rng); logLines = []; lastGains = {}; lastToast = { text: r.msgs[0], kind: '' }; log(r.msgs); render();
+        };
+      };
       g.appendChild(d);
     });
     renderRetired(); renderHall();
@@ -643,14 +656,21 @@ window.PFRanch = (() => {
       if (b.id === 'skillSetBtn') { skillSetModal(); return; }
       if (b.id === 'parkBtn') { const r = F.parkRanch(G); log(r.msgs); lastGains = {}; lastToast = null; render(); return; }
       if (b.id === 'retireNowBtn') {
-        if (!confirm(`${G.ranch.name}を いま引退させる？（引退ルーム＆殿堂入りにとうろくされるよ）`)) return;
-        const rec = F.retireNow(G); save();
-        if (rec) {
-          $('#modalCard').innerHTML = `<h2 style="text-align:center">🎉 ${rec.name}は 引退しました！</h2><div class="top"></div><p style="text-align:center">${rec.weeks}しゅうかん、おつかれさま！<br>引退ルームと殿堂入りにとうろくしたよ。</p><button class="close">OK</button>`;
-          const cv = document.createElement('canvas'); cv.width = cv.height = 180; FarmRenderer.renderToCanvas(cv, rec.charId, 'happy', 0.3); $('#modalCard .top').appendChild(cv);
-          $('#modal').hidden = false; $('#modalCard .close').onclick = () => { $('#modal').hidden = true; render(); };
-        }
-        render(); return;
+        $('#modalCard').innerHTML = `<h2 style="text-align:center">🎓 ${G.ranch.name} をいま引退させる？</h2>
+          <p style="text-align:center">引退ルーム（併合用）と殿堂入り（対戦用）にとうろくされるよ。</p>
+          <div style="display:flex;gap:8px"><button id="retYesBtn" class="big" style="flex:1">引退させる</button><button id="retNoBtn" class="close" style="margin:0">やめる</button></div>`;
+        $('#modal').hidden = false;
+        $('#retNoBtn').onclick = () => { $('#modal').hidden = true; };
+        $('#retYesBtn').onclick = () => {
+          const rec = F.retireNow(G); save();
+          if (rec) {
+            $('#modalCard').innerHTML = `<h2 style="text-align:center">🎉 ${rec.name}は 引退しました！</h2><div class="top"></div><p style="text-align:center">${rec.weeks}しゅうかん、おつかれさま！<br>引退ルームと殿堂入りにとうろくしたよ。</p><button class="close">OK</button>`;
+            const cv = document.createElement('canvas'); cv.width = cv.height = 180; FarmRenderer.renderToCanvas(cv, rec.charId, 'happy', 0.3); $('#modalCard .top').appendChild(cv);
+            $('#modalCard .close').onclick = () => { $('#modal').hidden = true; render(); };
+          } else { $('#modal').hidden = true; }
+          render();
+        };
+        return;
       }
       if (b.dataset.t) { const r = F.doTrain(G, b.dataset.t, rng); if (r.ok) trainAnim = { id: b.dataset.t, kind: r.kind, start: performance.now(), dur: 1450, label: r.msgs[0] }; afterAction(r, r.kind); }
       else if (b.dataset.cup) { if (confirm('大会に出る？ (3かいせんかちぬき・おわると1しゅうたつ)')) cupFlow(+b.dataset.cup); }
