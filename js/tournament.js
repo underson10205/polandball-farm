@@ -43,9 +43,12 @@
       const skills = Skills.SKILLS.filter((s) => s.owner === bossId).map((s) => s.id);
       return { name: b.name, charId: b.id, stats: { ...b.base }, skills: [...skills, 'tackle', 'spark'], fatigue: 0, ai: 3 };
     }
+    // 大会ランクに合わせて敵プールを広げつつ、全員その大会の target 基準でスケーリングする
     const pool = cup.rank === 'FOUR'
-      ? CHARACTERS.filter((c) => c.rankIndex >= 6) // 四天王: A・Sランクの強豪たち
-      : CHARACTERS.filter((c) => c.rankIndex === rankIdx);
+      ? CHARACTERS.filter((c) => c.rankIndex >= 5 || ['poland', 'japan', 'usa', 'uk', 'germany', 'russia', 'china'].includes(c.id))
+      : rankIdx === 7
+        ? CHARACTERS.filter((c) => c.rankIndex >= 5) // S級はB〜Sランクの強豪がS級ステータスで参戦
+        : CHARACTERS.filter((c) => c.rankIndex === rankIdx || c.rankIndex === rankIdx - 1);
     const ch = pool[ri(rng, 0, pool.length - 1)];
     const stats = enemyStats(ch.id, cup.target, ROUND_FACTOR[round] || 1.0);
     return { name: ch.name, charId: ch.id, stats, skills: enemySkills(stats, ch.id), fatigue: 0, ai: cup.ai };
