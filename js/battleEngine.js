@@ -92,7 +92,7 @@
     const A = sk.type === 'pow' ? f.stats.pow : f.stats.int;
     const D = sk.type === 'pow' ? e.stats.def : e.stats.def * 0.3 + e.stats.int * 0.3;
     const gutsDmgMult = 1 + gutsDelta * 0.3;
-    let dmg = sk.power * Math.pow(A / (D * 0.6 + 40), 0.6) * gutsDmgMult * (0.9 + rng() * 0.2);
+    let dmg = sk.power * 1.35 * Math.pow(A / (D * 0.55 + 35), 0.82) * gutsDmgMult * (0.9 + rng() * 0.2);
     const crit = rng() < 0.05 + f.stats.ski / (f.stats.ski + 300) * 0.1;
     if (crit) dmg *= 1.5;
     dmg = Math.max(1, Math.round(dmg)); e.hp = Math.max(0, e.hp - dmg); e.mood = 'hurt'; e.moodT = 0.7;
