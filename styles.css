@@ -153,3 +153,8 @@ input, textarea { -webkit-user-select:text; user-select:text; font-size:16px; }
 .pickTag.a { background:#ff595e; } .pickTag.b { background:#1982c4; }
 .fbOpts { display:flex; gap:14px; justify-content:center; flex-wrap:wrap; font-size:13px; font-weight:900; margin:6px 0; align-items:center; }
 .fbOpts select { font:inherit; border:2px solid var(--ink); border-radius:8px; padding:2px 6px; background:#fff; }
+
+.qtyRow { display:flex; align-items:center; justify-content:center; gap:12px; margin:8px 0; }
+.qtyRow .miniBtn { font-size:18px; padding:4px 14px; }
+.qtyQuick { display:flex; justify-content:center; gap:6px; flex-wrap:wrap; margin:4px 0; }
+.qtyQuick .miniBtn { font-size:12px; padding:4px 10px; }

@@ -667,6 +667,54 @@ window.PFRanch = (() => {
     drawModal();
   }
 
+  // アイテムまとめ買いモーダル
+  function buyModal(id) {
+    const it = F.ITEMS[id]; if (!it || !it.price) return;
+    const maxBuy = Math.floor(G.money / it.price);
+    let qty = Math.max(1, Math.min(1, maxBuy || 1));
+    const draw = () => {
+      const total = it.price * qty;
+      const canBuy = maxBuy >= 1 && qty >= 1 && qty <= maxBuy;
+      $('#modalCard').innerHTML = `<h2 style="text-align:center">🛒 ${it.name}</h2>
+        <p style="text-align:center;margin:4px 0">${it.desc}<br>1こ <b>${it.price}G</b>（もってる数：${G.items[id] || 0}こ / 💰${G.money}G）</p>
+        <div class="qtyRow">
+          <button id="qMinus" class="miniBtn" type="button">－</button>
+          <b id="qVal" style="font-size:22px;min-width:64px;text-align:center">${qty}こ</b>
+          <button id="qPlus" class="miniBtn" type="button">＋</button>
+        </div>
+        <div class="qtyQuick">
+          <button data-q="1" class="miniBtn" type="button">1こ</button>
+          <button data-q="5" class="miniBtn" type="button">5こ</button>
+          <button data-q="10" class="miniBtn" type="button">10こ</button>
+          <button data-q="max" class="miniBtn" type="button">MAX(${maxBuy})</button>
+        </div>
+        <div style="text-align:center;font-weight:900;font-size:16px;margin:8px 0">ごうけい：${total}G</div>
+        <div style="display:flex;gap:8px">
+          <button id="buyGoBtn" class="big" style="flex:1" ${canBuy ? '' : 'disabled'}>${canBuy ? `${qty}こ かう！` : 'おかねがたりない'}</button>
+          <button id="buyNoBtn" class="close" style="margin:0">やめる</button>
+        </div>`;
+      $('#modal').hidden = false;
+      $('#qMinus').onclick = () => { qty = Math.max(1, qty - 1); draw(); };
+      $('#qPlus').onclick = () => { qty = Math.min(Math.max(1, maxBuy), qty + 1); draw(); };
+      $('#modalCard').querySelectorAll('[data-q]').forEach((b) => {
+        b.onclick = () => {
+          const v = b.dataset.q === 'max' ? maxBuy : Number(b.dataset.q);
+          qty = Math.max(1, Math.min(Math.max(1, maxBuy), v));
+          draw();
+        };
+      });
+      $('#buyNoBtn').onclick = () => { $('#modal').hidden = true; };
+      $('#buyGoBtn').onclick = () => {
+        const res = F.buy(G, id, qty);
+        $('#modal').hidden = true;
+        log(res.msgs);
+        if (res.ok) lastToast = { text: res.msgs[0], kind: 'great' };
+        render();
+      };
+    };
+    draw();
+  }
+
   function bind() {
     $('#screen-ranch').addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b || b.disabled || !G.ranch) return;
@@ -695,7 +743,7 @@ window.PFRanch = (() => {
       else if (b.dataset.act === 'explore') exploreFlow();
       else if (b.dataset.feed) afterAction(F.doFeed(G, b.dataset.feed, rng));
       else if (b.dataset.camp) campModal(b.dataset.camp);
-      else if (b.dataset.buy) { log(F.buy(G, b.dataset.buy).msgs); render(); }
+      else if (b.dataset.buy) { buyModal(b.dataset.buy); }
       else if (b.dataset.use) { const r = F.useItem(G, b.dataset.use, rng); afterAction(r, r.ok ? 'great' : ''); }
       else if (b.dataset.sell) { const r = F.sellItem(G, b.dataset.sell); log(r.msgs); lastToast = r.msgs[0] ? { text: r.msgs[0], kind: 'great' } : lastToast; render(); }
     });

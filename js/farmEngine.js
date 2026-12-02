@@ -264,11 +264,14 @@
     return { ok: true, msgs };
   }
 
-  function buy(G, id) {
+  function buy(G, id, qty = 1) {
     const it = ITEMS[id];
+    const n = Math.max(1, Math.floor(Number(qty) || 1));
     if (!it || !it.price) return { ok: false, msgs: ['うっていません'] };
-    if (G.money < it.price) return { ok: false, msgs: ['おかねがたりない！'] };
-    G.money -= it.price; G.items[id] = (G.items[id] || 0) + 1; return { ok: true, msgs: [`${it.name}をかった！`] };
+    const total = it.price * n;
+    if (G.money < total) return { ok: false, msgs: ['おかねがたりない！'] };
+    G.money -= total; G.items[id] = (G.items[id] || 0) + n;
+    return { ok: true, qty: n, total, msgs: [`${it.name}を ${n}こ かった！（-${total}G）`] };
   }
   function sellItem(G, id) {
     const it = ITEMS[id];

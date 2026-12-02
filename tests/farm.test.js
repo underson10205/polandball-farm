@@ -43,7 +43,7 @@ const always = (v) => () => v;
   const G = F.newGame(); F.startRanch(G, 'poland', seeded(5)); G.ranch.fatigue = 80;
   F.doRest(G, always(0.5)); assert.ok(G.ranch.fatigue <= 35);
   assert.ok(F.doFeed(G, 'good', always(0.5)).ok); assert.strictEqual(F.doFeed(G, 'good', always(0.5)).ok, false, '月1回');
-  const money = G.money; assert.ok(F.buy(G, 'food_pow').ok); assert.strictEqual(G.money, money - 400); const p0 = G.ranch.stats.pow; const ur = F.useItem(G, 'food_pow', always(0.5)); assert.ok(ur.ok && G.ranch.stats.pow >= p0 + 2 && G.ranch.stats.pow <= p0 + 5, 'パワーおにくで2〜5アップ');
+  const money = G.money; assert.ok(F.buy(G, 'food_pow', 3).ok); assert.strictEqual(G.money, money - 1200); assert.strictEqual(G.items.food_pow, 3, 'まとめ買い3個'); const p0 = G.ranch.stats.pow; const ur = F.useItem(G, 'food_pow', always(0.5)); assert.ok(ur.ok && G.ranch.stats.pow >= p0 + 2 && G.ranch.stats.pow <= p0 + 5, 'パワーおにくで2〜5アップ');
   G.money = 0; assert.strictEqual(F.buy(G, 'charm').ok, false);
   assert.strictEqual(F.buy(G, 'goldapple').ok, false, '非売品');
 }
