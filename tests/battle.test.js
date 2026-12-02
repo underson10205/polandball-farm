@@ -61,7 +61,7 @@ function winRate(aTarget, bTarget, n, fatA) {
   T.CUPS.forEach((c, i) => [0, 1, 2].forEach((r) => { const e = T.makeEnemy(i, r, seeded(i * 3 + r)); assert.ok(e.skills.length >= 2 && Object.values(e.stats).every((v) => v >= 1 && v <= 3000), `${c.rank} r${r}`); }));
   const G = F.newGame(); F.startRanch(G, 'poland', seeded(1)); const m = G.ranch;
   assert.strictEqual(T.cupAvailable(m), false); m.week = 3; assert.strictEqual(T.cupAvailable(m), true); 
-  assert.strictEqual(T.unlockedCups(G).length, 1);
+  assert.strictEqual(T.unlockedCups(G).length, 2, '初期はG級+飛び級F級の2つ');
   const money = G.money; const r = T.finishCup(G, 0, 3, seeded(1));
   assert.strictEqual(r.prize, 1000); assert.strictEqual(G.money - money >= 1000, true); assert.strictEqual(G.breederRank, 1); assert.ok(G.trophies.includes('G')); assert.strictEqual(m.week, 4);
   const r2 = T.finishCup(G, 0, 1, seeded(1)); assert.strictEqual(r2.prize, 100); assert.strictEqual(G.breederRank, 1, '負けても/再優勝でも上がりすぎない');
@@ -73,7 +73,7 @@ function winRate(aTarget, bTarget, n, fatA) {
   T.finishCup(G, 9, 1, seeded(1)); assert.strictEqual(m.isLegend, true, 'レジェンドカップ優勝で真の殿堂入り');
   assert.strictEqual(m.cupRank, 9, 'レジェンドで頭打ち');
   // 新しいボールを育て始めると、またG級優勝から解放が必要
-  G.ranch = null; F.startRanch(G, 'japan', seeded(2)); assert.strictEqual(T.unlockedCups(G).length, 1, '新個体はG級のみ出場可'); assert.strictEqual(T.canEnterCup(G, 1), false, 'G級優勝前はF級不可');
+  G.ranch = null; F.startRanch(G, 'japan', seeded(2)); assert.strictEqual(T.unlockedCups(G).length, 2, '新個体はG級+飛び級F級が出場可'); assert.strictEqual(T.canEnterCup(G, 1), true, 'F級は飛び級OK'); assert.strictEqual(T.canEnterCup(G, 2), false, '2つ上のE級は不可'); T.finishCup(G, 1, 3, seeded(3)); assert.strictEqual(G.ranch.cupRank, 2, 'F級飛び級優勝で一気にEランクへ'); assert.strictEqual(T.canEnterCup(G, 3), true, 'さらにD級へ飛び級OK');
 }
 // 7) 育成キャラ → 大会の通し (育成後のステータスで G級カップを戦える)
 {

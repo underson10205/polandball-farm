@@ -36,11 +36,14 @@ window.PFRanch = (() => {
     $('#cCamp').innerHTML = PFSkills.TRAINING_CAMPS.map((c) => `<button ${dis} data-camp="${c.id}">${c.name}<small>${c.cost}G・4しゅう</small></button>`).join('');
     $('#cExplore').innerHTML = `<button ${m.invite ? '' : 'disabled'} data-act="explore">たんけんにいく<small>${m.invite ? '2しゅう' : '招待状なし(春・秋にとどく)'}</small></button>`;
     const avail = PFTournament.cupAvailable(m);
-    const myRank = m.cupRank || 0, myWon = m.wonCups || [];
+    const myRank = m.cupRank || 0, maxEnter = PFTournament.maxEnterIdx(m), myWon = m.wonCups || [];
     $('#cCup').innerHTML = PFTournament.CUPS.map((c, i) => {
-      const unlocked = i <= myRank;
+      const unlocked = i <= maxEnter;
+      const isJump = unlocked && i === myRank + 1 && i <= 7;
       const canGo = avail && unlocked;
-      const sub = !unlocked ? `🔒 ${PFTournament.CUPS[i - 1].name}ゆうしょうでかいほう` : `しょうきん${c.prize}G${avail ? '' : '・つぎは4しゅうめ'}`;
+      const sub = !unlocked
+        ? `🔒 ${PFTournament.CUPS[i - 1].name}ゆうしょうでかいほう`
+        : `${isJump ? '⚡とび級OK・' : ''}しょうきん${c.prize}G${avail ? '' : '・4しゅうめ'}`;
       return `<button ${canGo ? '' : 'disabled'} data-cup="${i}">${c.name}${myWon.includes(c.rank) ? ' 🏆' : ''}<small>${sub}</small></button>`;
     }).join('');
     const inv = Object.entries(G.items).filter(([id, n]) => n > 0 && F.ITEMS[id]);
