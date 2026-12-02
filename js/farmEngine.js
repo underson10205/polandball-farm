@@ -99,7 +99,7 @@
       invite: null, trainCount: 0, retiring: false, peakFlags: { near: false, on: false, end: false }, cupRank: 0, wonCups: [],
     };
   }
-  function newGame() { return { money: 3000, items: {}, ranch: null, retired: [], hall: [], discovered: [], breederRank: 0, trophies: [] }; }
+  function newGame() { return { money: 3000, items: {}, ranch: null, bench: [], retired: [], hall: [], discovered: [], breederRank: 0, trophies: [] }; }
 
   const MAX_EQUIP_PER_RANGE = 4;
   function getEquippedSkills(m) {
@@ -171,6 +171,32 @@
   }
 
   // 引退したら牧場 → 引退ルーム + 殿堂入り(対戦用コピー)
+  // 育成中のキャラをあずける（そのまま保存して別キャラに交代できる）
+  function parkRanch(G) {
+    if (!G.ranch) return { ok: false, msgs: ['いま育成中のボールがいないよ'] };
+    G.bench = G.bench || [];
+    const m = G.ranch;
+    G.bench.push(m);
+    G.ranch = null;
+    return { ok: true, msgs: [`🏠 ${m.name}をあずけたよ！いつでもつづきからそだてられるよ`] };
+  }
+  // あずけていたキャラを呼び出して育成再開
+  function resumeBench(G, uid) {
+    if (G.ranch) return { ok: false, msgs: ['さきに今のボールをあずけてね'] };
+    G.bench = G.bench || [];
+    const idx = G.bench.findIndex((x) => x.uid === uid);
+    if (idx < 0) return { ok: false, msgs: ['みつからないよ'] };
+    const [m] = G.bench.splice(idx, 1);
+    G.ranch = m;
+    return { ok: true, msgs: [`🎉 ${m.name}の育成をさいかい！`] };
+  }
+  // 寿命前でも途中で引退させる（引退ルーム＆殿堂入りへ）
+  function retireNow(G) {
+    if (!G.ranch) return null;
+    G.ranch.retiring = true;
+    return finalizeRetire(G);
+  }
+
   function finalizeRetire(G) {
     const m = G.ranch; if (!m || !m.retiring) return null;
     const rec = { uid: m.uid, charId: m.charId, name: m.name, stats: { ...m.stats }, skills: m.skills.slice(), weeks: m.week, merged: false };
@@ -300,6 +326,6 @@
     return { ok: true, learned, gains, camp, msgs };
   }
 
-  const api = { LIGHT, HEAVY, FOODS, ITEMS, STAT_ITEMS, STAGES, CAP, calendar, stageOf, growthMult, newGame, newMonster, startRanch, advanceWeeks, finalizeRetire, doTrain, doRest, doFeed, buy, sellGem, useItem, goCamp, campPreview, getEquippedSkills, toggleEquipSkill, MAX_EQUIP_PER_RANGE, failChance, injuryChance, CAMP_RULES };
+  const api = { LIGHT, HEAVY, FOODS, ITEMS, STAT_ITEMS, STAGES, CAP, calendar, stageOf, growthMult, newGame, newMonster, startRanch, advanceWeeks, finalizeRetire, parkRanch, resumeBench, retireNow, doTrain, doRest, doFeed, buy, sellGem, useItem, goCamp, campPreview, getEquippedSkills, toggleEquipSkill, MAX_EQUIP_PER_RANGE, failChance, injuryChance, CAMP_RULES };
   if (isNode) module.exports = api; else root.PFFarm = api;
 })(typeof window !== 'undefined' ? window : globalThis);

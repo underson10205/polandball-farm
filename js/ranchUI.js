@@ -18,7 +18,7 @@ window.PFRanch = (() => {
     if (!G.ranch) return renderPick();
     const m = G.ranch, ch = BY_ID[m.charId], cal = F.calendar(m.week), st = F.stageOf(m);
     if ($('#screen-ranch').classList.contains('show') && $('#modal').hidden) PFAudio.playBgm(PFAudio.ranchTrackForMonth(cal.month));
-    $('#rInfo').innerHTML = `<div class="rname">${m.name} <span class="rk" style="background:${RANK_COLORS[ch.rank]}">${ch.rank}</span></div>
+    $('#rInfo').innerHTML = `<div class="rname">${m.name} <span class="rk" style="background:${RANK_COLORS[ch.rank]}">${ch.rank}</span> <button id="parkBtn" class="miniBtn" type="button">🏠 あずけて交代</button> <button id="retireNowBtn" class="miniBtn" type="button" style="background:#ffd6e0">🎓 いま引退</button></div>
       <div>${cal.year}ねん${cal.month}がつ${cal.weekInMonth}しゅうめ ・ ${st.name}（${ch.growthTypeName}）</div>
       <div class="stat"><span>じゅみょう</span>${bar(m.week, m.lifespan, '#7bd88f')}<b>${m.week}/${m.lifespan}</b></div>
       <div>💰 ${G.money}G  ${m.charm ? '🍀おまもり' : ''} ${m.invite ? '🗺️招待状あり' : ''}</div>`;
@@ -53,6 +53,18 @@ window.PFRanch = (() => {
   }
 
   function renderPick() {
+    const bench = G.bench || [];
+    $('#benchWrap').hidden = bench.length === 0;
+    const bl = $('#benchList'); bl.innerHTML = '';
+    bench.forEach((m) => {
+      const ch = BY_ID[m.charId];
+      const d = document.createElement('div'); d.className = 'tile';
+      d.innerHTML = `<span class="badge" style="background:${RANK_COLORS[ch.rank]}">${ch.rank}</span>`;
+      const cv = document.createElement('canvas'); cv.width = cv.height = 100; FarmRenderer.renderToCanvas(cv, m.charId, 'normal', 0.3); d.appendChild(cv);
+      d.insertAdjacentHTML('beforeend', `<div class="nm">${m.name}</div><small>${m.week}/${m.lifespan}しゅう<br>力${m.stats.pow} 賢${m.stats.int} 体${m.stats.lif}</small>`);
+      d.onclick = () => { const res = F.resumeBench(G, m.uid); if (res.ok) { logLines = []; lastGains = {}; lastToast = { text: res.msgs[0], kind: '' }; log(res.msgs); render(); } };
+      bl.appendChild(d);
+    });
     const g = $('#pickGrid'); g.innerHTML = '';
     CHARACTERS.filter((c) => c.selectable).forEach((c) => {
       const d = document.createElement('div'); d.className = 'tile';
@@ -629,6 +641,17 @@ window.PFRanch = (() => {
     $('#screen-ranch').addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b || b.disabled || !G.ranch) return;
       if (b.id === 'skillSetBtn') { skillSetModal(); return; }
+      if (b.id === 'parkBtn') { const r = F.parkRanch(G); log(r.msgs); lastGains = {}; lastToast = null; render(); return; }
+      if (b.id === 'retireNowBtn') {
+        if (!confirm(`${G.ranch.name}を いま引退させる？（引退ルーム＆殿堂入りにとうろくされるよ）`)) return;
+        const rec = F.retireNow(G); save();
+        if (rec) {
+          $('#modalCard').innerHTML = `<h2 style="text-align:center">🎉 ${rec.name}は 引退しました！</h2><div class="top"></div><p style="text-align:center">${rec.weeks}しゅうかん、おつかれさま！<br>引退ルームと殿堂入りにとうろくしたよ。</p><button class="close">OK</button>`;
+          const cv = document.createElement('canvas'); cv.width = cv.height = 180; FarmRenderer.renderToCanvas(cv, rec.charId, 'happy', 0.3); $('#modalCard .top').appendChild(cv);
+          $('#modal').hidden = false; $('#modalCard .close').onclick = () => { $('#modal').hidden = true; render(); };
+        }
+        render(); return;
+      }
       if (b.dataset.t) { const r = F.doTrain(G, b.dataset.t, rng); if (r.ok) trainAnim = { id: b.dataset.t, kind: r.kind, start: performance.now(), dur: 1450, label: r.msgs[0] }; afterAction(r, r.kind); }
       else if (b.dataset.cup) { if (confirm('大会に出る？ (3かいせんかちぬき・おわると1しゅうたつ)')) cupFlow(+b.dataset.cup); }
       else if (b.dataset.act === 'rest') { const r = F.doRest(G, rng); if (r.ok) trainAnim = { id: 'rest', kind: 'normal', start: performance.now(), dur: 1000, label: 'ゆっくりやすんだよ 💤' }; afterAction(r); }

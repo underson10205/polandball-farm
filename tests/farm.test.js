@@ -139,4 +139,17 @@ for (let seed = 1; seed <= 30; seed++) {
   assert.strictEqual(F.toggleEquipSkill(G, '__test_close5').ok, false, '同じ距離5つ目はセット不可');
   delete S.BY_ID.__test_close5;
 }
+// 12) 育成キャラの途中交代（あずける・よびだす）＆途中引退
+{
+  const G = F.newGame(); F.startRanch(G, 'poland', seeded(40));
+  F.doTrain(G, 'dumbbell', always(0.5));
+  const uidA = G.ranch.uid, powA = G.ranch.stats.pow, wkA = G.ranch.week;
+  assert.ok(F.parkRanch(G).ok && G.ranch === null && G.bench.length === 1, 'あずけられる');
+  F.startRanch(G, 'japan', seeded(41));
+  assert.strictEqual(G.ranch.charId, 'japan', '別キャラの育成開始');
+  assert.ok(F.parkRanch(G).ok && G.bench.length === 2, '2体目もあずけられる');
+  assert.ok(F.resumeBench(G, uidA).ok && G.ranch.uid === uidA && G.ranch.stats.pow === powA && G.ranch.week === wkA, '元の状態で育成再開');
+  const rec = F.retireNow(G);
+  assert.ok(rec && rec.charId === 'poland' && G.ranch === null && G.retired.length === 1 && G.hall.length === 1, '途中引退できる');
+}
 console.log('OK: 育成エンジン');
