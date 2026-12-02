@@ -152,4 +152,22 @@ for (let seed = 1; seed <= 30; seed++) {
   const rec = F.retireNow(G);
   assert.ok(rec && rec.charId === 'poland' && G.ranch === null && G.retired.length === 1 && G.hall.length === 1, '途中引退できる');
 }
+// 13) 4修行地で覚える技が1つも被らず、南極にもしっかり技があること
+{
+  const S = require('../js/data/skills.js');
+  const camps = ['europe', 'asia', 'america', 'antarctic'];
+  const G = F.newGame(); F.startRanch(G, 'poland', seeded(50));
+  const seen = new Set();
+  const counts = {};
+  camps.forEach((cid) => {
+    const pv = F.campPreview(G, cid);
+    counts[cid] = pv.list.length;
+    pv.list.forEach((x) => {
+      assert.ok(!seen.has(x.skill.id), `修行地で技が重複: ${x.skill.id} in ${cid}`);
+      seen.add(x.skill.id);
+    });
+  });
+  assert.ok(counts.antarctic >= 5, `南極に十分な技がある (${counts.antarctic})`);
+  camps.forEach((cid) => assert.ok(counts[cid] >= 3, `${cid}に技がある (${counts[cid]})`));
+}
 console.log('OK: 育成エンジン');

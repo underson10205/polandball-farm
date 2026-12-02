@@ -19,6 +19,8 @@
     S('flag_wave', 'こっきウェーブ', 'int', 'mid', 28, 46, 72, { int: 180, ski: 120 }),
     S('treaty', 'どうめいパンチ', 'int', 'close', 34, 60, 62, { int: 240, def: 150 }),
     S('galaxy', 'ギャラクシーレーザー', 'int', 'far', 50, 95, 52, { int: 380, ski: 220 }),
+    S('blizzard_crush', '❄️ ブリザードクラッシュ', 'pow', 'close', 36, 74, 68, { lif: 320, def: 180 }, { fx: '❄️', knockback: true, crit: 12 }),
+    S('ice_barrier', '🧊 アイスバリア弾', 'int', 'mid', 32, 66, 76, { def: 180, int: 180 }, { fx: '🧊', gutsDown: 18, crit: 12 }),
   ];
 
   // 国別固有技定義: [charId, [初期固有技: idSuffix, name, type, range, guts, power, acc, fx, extra], [修行必殺技: idSuffix, name, type, range, guts, power, acc, req, fx, extra]]

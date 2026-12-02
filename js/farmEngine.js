@@ -51,11 +51,32 @@
     silver_cup: { name: '🏺 ぎんのつぼ', price: 0, desc: 'うると4500Gになる (換金アイテム)', sell: 4500 },
     ancient_gem: { name: '💎 こだいのほうせき', price: 0, desc: 'うると7500Gになる (換金アイテム)', sell: 7500 },
   };
+  // 各技がどの修行地(1か所のみ)で覚えられるかを完全排他で決める（被りゼロ！）
+  const COMMON_CAMP = {
+    headbutt: 'europe', rolling: 'europe',
+    beam: 'asia', history: 'asia', flag_wave: 'asia',
+    charge: 'america', meteor: 'america',
+    slam: 'antarctic', treaty: 'antarctic', galaxy: 'antarctic',
+    blizzard_crush: 'antarctic', ice_barrier: 'antarctic',
+  };
+  function skillCamp(s) {
+    if (!s || s.starter || s.id === 'tackle' || s.id === 'spark') return null;
+    if (COMMON_CAMP[s.id]) return COMMON_CAMP[s.id];
+    if (s.role === 'dmg') return 'europe';
+    if (s.role === 'crit') return 'asia';
+    if (s.role === 'acc') return 'america';
+    if (s.role === 'ult') return 'antarctic';
+    // 初期からある固有必殺技は距離・条件で1か所に割り当て
+    if (s.req && (s.req.def || s.req.lif)) return 'antarctic';
+    if (s.range === 'far') return 'america';
+    if (s.range === 'mid') return 'asia';
+    return 'europe';
+  }
   const CAMP_RULES = {
-    europe: { gain: ['pow', 'def'], filter: (s) => s.type === 'pow' },
-    asia: { gain: ['int', 'ski'], filter: (s) => s.type === 'int' },
-    america: { gain: ['ski', 'spd'], filter: (s) => s.range === 'mid' || s.range === 'far' },
-    antarctic: { gain: ['def', 'lif'], filter: (s) => !!(s.req.def || s.req.lif) },
+    europe: { gain: ['pow', 'def'], filter: (s) => skillCamp(s) === 'europe' },
+    asia: { gain: ['int', 'ski'], filter: (s) => skillCamp(s) === 'asia' },
+    america: { gain: ['ski', 'spd'], filter: (s) => skillCamp(s) === 'america' },
+    antarctic: { gain: ['def', 'lif'], filter: (s) => skillCamp(s) === 'antarctic' },
   };
 
   const ri = (rng, a, b) => a + Math.floor(rng() * (b - a + 1));
@@ -301,7 +322,7 @@
   function campPreview(G, campId) {
     const m = G.ranch; const camp = Skills.TRAINING_CAMPS.find((c) => c.id === campId); const rule = CAMP_RULES[campId];
     if (!m || !camp || !rule) return null;
-    const list = Skills.skillsForChar(m.charId).filter((s) => !s.starter && (rule.filter(s) || (s.owner === m.charId && (rule.filter(s) || s.req[camp.focus])))).sort((a, b) => (b.owner ? 1 : 0) - (a.owner ? 1 : 0) || b.power - a.power).map((s) => {
+    const list = Skills.skillsForChar(m.charId).filter((s) => rule.filter(s)).sort((a, b) => (b.owner ? 1 : 0) - (a.owner ? 1 : 0) || b.power - a.power).map((s) => {
       const learned = m.skills.includes(s.id);
       const reqs = Object.entries(s.req).map(([k, v]) => ({ key: k, name: STAT_NAMES[k], need: v, cur: m.stats[k], lack: Math.max(0, v - m.stats[k]) }));
       const canLearn = !learned && reqs.every((r) => r.lack === 0);
@@ -321,7 +342,7 @@
     const gains = {};
     rule.gain.forEach((k, i) => { const v = Math.round(ri(rng, 28, 40) * (i ? 0.6 : 1) * Math.max(0.7, growthMult(m, k)) * (k === 'lif' ? 2 : 1)); addStat(m, k, v); gains[k] = v; msgs.push(`${STAT_NAMES[k]}+${v}`); });
     m.fatigue = 0;
-    const cand = Skills.skillsForChar(m.charId).filter((s) => !m.skills.includes(s.id) && (rule.filter(s) || (s.owner === m.charId && s.req[camp.focus])) && Object.entries(s.req).every(([k, v]) => m.stats[k] >= v)).sort((a, b) => (b.owner ? 1 : 0) - (a.owner ? 1 : 0) || b.power - a.power);
+    const cand = Skills.skillsForChar(m.charId).filter((s) => !m.skills.includes(s.id) && rule.filter(s) && Object.entries(s.req).every(([k, v]) => m.stats[k] >= v)).sort((a, b) => (b.owner ? 1 : 0) - (a.owner ? 1 : 0) || b.power - a.power);
     let learned = null;
     if (cand.length) {
       learned = cand[0]; m.skills.push(learned.id);
@@ -335,6 +356,6 @@
     return { ok: true, learned, gains, camp, msgs };
   }
 
-  const api = { LIGHT, HEAVY, FOODS, ITEMS, STAT_ITEMS, STAGES, CAP, calendar, stageOf, growthMult, newGame, newMonster, startRanch, advanceWeeks, finalizeRetire, parkRanch, resumeBench, retireNow, doTrain, doRest, doFeed, buy, sellItem, sellGem, useItem, goCamp, campPreview, getEquippedSkills, toggleEquipSkill, MAX_EQUIP_PER_RANGE, failChance, injuryChance, CAMP_RULES };
+  const api = { LIGHT, HEAVY, FOODS, ITEMS, STAT_ITEMS, STAGES, CAP, calendar, stageOf, growthMult, newGame, newMonster, startRanch, advanceWeeks, finalizeRetire, parkRanch, resumeBench, retireNow, doTrain, doRest, doFeed, buy, sellItem, sellGem, useItem, goCamp, campPreview, getEquippedSkills, toggleEquipSkill, MAX_EQUIP_PER_RANGE, failChance, injuryChance, CAMP_RULES, skillCamp };
   if (isNode) module.exports = api; else root.PFFarm = api;
 })(typeof window !== 'undefined' ? window : globalThis);
