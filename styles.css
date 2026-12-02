@@ -160,3 +160,6 @@ input, textarea { -webkit-user-select:text; user-select:text; font-size:16px; }
 .qtyQuick .miniBtn { font-size:12px; padding:4px 10px; }
 
 .tile.legendCard { background:linear-gradient(#fffbe6,#ffe58f); border-color:#d48806; box-shadow:0 0 8px rgba(255,193,7,0.7); }
+
+.autoItemRow { margin:4px 0 6px; font-size:13px; font-weight:900; }
+.autoItemRow select { font:inherit; font-size:13px; border:3px solid var(--ink); border-radius:8px; padding:3px 8px; background:#fffbe6; margin-left:4px; }

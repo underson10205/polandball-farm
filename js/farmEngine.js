@@ -123,7 +123,7 @@
       invite: null, trainCount: 0, retiring: false, peakFlags: { near: false, on: false, end: false }, cupRank: 0, wonCups: [],
     };
   }
-  function newGame() { return { money: 3000, items: {}, ranch: null, bench: [], retired: [], hall: [], discovered: [], breederRank: 0, trophies: [] }; }
+  function newGame() { return { money: 3000, items: {}, autoItem: '', ranch: null, bench: [], retired: [], hall: [], discovered: [], breederRank: 0, trophies: [] }; }
 
   const MAX_EQUIP_PER_RANGE = 4;
   function getEquippedSkills(m) {
@@ -231,12 +231,22 @@
   function failChance(f, heavy) { return heavy ? 0.06 : 0; }
   function injuryChance() { return 0; }
 
+  // 毎週自動アイテム使用（設定されていて今週未使用かつ在庫ありなら1個使う）
+  function applyAutoItem(G, rng) {
+    const m = G.ranch, id = G.autoItem;
+    if (!m || !id || m.retiring || m.itemUsedWeek === m.week) return [];
+    if (!G.items[id] || G.items[id] <= 0) return [];
+    const r = useItem(G, id, rng);
+    return r.ok ? r.msgs.map((x) => '🔁 ' + x) : [];
+  }
+
   function doTrain(G, trainId, rng) {
     const m = G.ranch; const msgs = [];
     if (!m || m.retiring) return { ok: false, msgs: ['いま育成していません'] };
     
     const t = LIGHT.find((x) => x.id === trainId) || HEAVY.find((x) => x.id === trainId);
     if (!t) return { ok: false, msgs: ['そんなトレーニングはない'] };
+    const autoMsgs = applyAutoItem(G, rng);
     const heavy = !!t.sub; const fat0 = m.fatigue;
     let kind = 'normal';
     if (rng() < injuryChance(fat0, heavy)) kind = 'injury';
@@ -265,13 +275,14 @@
     }
     msgs.push(...advanceWeeks(G, 1, rng));
     if (injuryWeeks) m.injured = injuryWeeks; // 経過後にセット (その週の回復カウントで消えないように)
-    return { ok: true, kind, gains, msgs };
+    return { ok: true, kind, gains, msgs: [...msgs, ...autoMsgs] };
   }
 
   function doRest(G, rng) {
     const m = G.ranch; if (!m || m.retiring) return { ok: false, msgs: [] };
+    const autoMsgs = applyAutoItem(G, rng);
     const heal = ri(rng, 45, 55); m.fatigue = clamp(m.fatigue - heal, 0, 100);
-    return { ok: true, msgs: [`ゆっくり休んだ。ひろう-${heal}`, ...advanceWeeks(G, 1, rng)] };
+    return { ok: true, msgs: [`ゆっくり休んだ`, ...autoMsgs, ...advanceWeeks(G, 1, rng)] };
   }
 
   function doFeed(G, foodId, rng) {
@@ -356,6 +367,6 @@
     return { ok: true, learned, gains, camp, msgs };
   }
 
-  const api = { LIGHT, HEAVY, FOODS, ITEMS, STAT_ITEMS, STAGES, CAP, calendar, stageOf, growthMult, newGame, newMonster, startRanch, advanceWeeks, finalizeRetire, parkRanch, resumeBench, retireNow, doTrain, doRest, doFeed, buy, sellItem, sellGem, useItem, goCamp, campPreview, getEquippedSkills, toggleEquipSkill, MAX_EQUIP_PER_RANGE, failChance, injuryChance, CAMP_RULES, skillCamp };
+  const api = { LIGHT, HEAVY, FOODS, ITEMS, STAT_ITEMS, STAGES, CAP, calendar, stageOf, growthMult, newGame, newMonster, startRanch, advanceWeeks, finalizeRetire, parkRanch, resumeBench, retireNow, doTrain, doRest, doFeed, buy, sellItem, sellGem, useItem, applyAutoItem, goCamp, campPreview, getEquippedSkills, toggleEquipSkill, MAX_EQUIP_PER_RANGE, failChance, injuryChance, CAMP_RULES, skillCamp };
   if (isNode) module.exports = api; else root.PFFarm = api;
 })(typeof window !== 'undefined' ? window : globalThis);

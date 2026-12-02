@@ -170,4 +170,17 @@ for (let seed = 1; seed <= 30; seed++) {
   assert.ok(counts.antarctic >= 5, `南極に十分な技がある (${counts.antarctic})`);
   camps.forEach((cid) => assert.ok(counts[cid] >= 3, `${cid}に技がある (${counts[cid]})`));
 }
+// 14) 毎週自動アイテム使用（おまもり・ステUPアイテム）
+{
+  const G = F.newGame(); F.startRanch(G, 'poland', seeded(60));
+  G.items.charm = 2; G.autoItem = 'charm';
+  const r1 = F.doTrain(G, 'dumbbell', always(0.99));
+  assert.strictEqual(r1.kind, 'great', '自動おまもりで大成功');
+  assert.strictEqual(G.items.charm, 1, '1個消費');
+  const r2 = F.doTrain(G, 'dumbbell', always(0.99));
+  assert.strictEqual(r2.kind, 'great', '翌週も自動おまもりで大成功');
+  assert.strictEqual(G.items.charm, 0, '在庫0');
+  const r3 = F.doTrain(G, 'dumbbell', always(0.99));
+  assert.strictEqual(r3.kind, 'normal', '在庫切れなら通常トレーニング');
+}
 console.log('OK: 育成エンジン');

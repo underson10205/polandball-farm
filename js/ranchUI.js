@@ -46,6 +46,12 @@ window.PFRanch = (() => {
         : `${isJump ? '⚡とび級OK・' : ''}しょうきん${c.prize}G${avail ? '' : '・4しゅうめ'}`;
       return `<button ${canGo ? '' : 'disabled'} data-cup="${i}">${c.name}${myWon.includes(c.rank) ? ' 🏆' : ''}<small>${sub}</small></button>`;
     }).join('');
+    // 毎週自動アイテム選択ドロップダウンを更新
+    const sel = $('#autoItemSel');
+    if (sel) {
+      const opts = [['', 'つかわない'], ...Object.keys(F.STAT_ITEMS).map((id) => [id, `${F.ITEMS[id].name} (のこ${G.items[id] || 0})`]), ['charm', `${F.ITEMS.charm.name} (のこ${G.items.charm || 0})`]];
+      sel.innerHTML = opts.map(([id, label]) => `<option value="${id}" ${G.autoItem === id ? 'selected' : ''}>${label}</option>`).join('');
+    }
     const inv = Object.entries(G.items).filter(([id, n]) => n > 0 && F.ITEMS[id]);
     $('#cShop').innerHTML = [...Object.keys(F.STAT_ITEMS), 'charm'].map((id) => `<button data-buy="${id}">${F.ITEMS[id].name}<small>${F.ITEMS[id].price}G ${F.ITEMS[id].desc}</small></button>`).join('');
     const itemDis = m.itemUsedWeek === m.week ? 'disabled' : '';
@@ -720,6 +726,42 @@ window.PFRanch = (() => {
   }
 
   function bind() {
+    const autoSel = $('#autoItemSel');
+    if (autoSel) autoSel.onchange = () => { G.autoItem = autoSel.value; save(); };
+
+    // 長押し連続トレーニング（放すか、ピーク通知・引退モーダルが出たら自動停止）
+    let holdStart = null, holdTick = null, holdRan = false;
+    const stopHold = () => {
+      clearTimeout(holdStart); clearInterval(holdTick);
+      holdStart = null; holdTick = null;
+    };
+    const runTrainBtn = (trainId, isRest) => {
+      if (!G.ranch || G.ranch.retiring || !$('#modal').hidden) { stopHold(); return false; }
+      if (isRest) {
+        const r = F.doRest(G, rng);
+        if (r.ok) trainAnim = { id: 'rest', kind: 'normal', start: performance.now(), dur: 1000, label: 'ゆっくりやすんだよ 💤' };
+        afterAction(r);
+      } else {
+        const r = F.doTrain(G, trainId, rng);
+        if (r.ok) trainAnim = { id: trainId, kind: r.kind, start: performance.now(), dur: 1450, label: r.msgs[0] };
+        afterAction(r, r.kind);
+      }
+      if (!G.ranch || G.ranch.retiring || !$('#modal').hidden) { stopHold(); return false; }
+      return true;
+    };
+    $('#screen-ranch').addEventListener('pointerdown', (e) => {
+      const b = e.target.closest('button');
+      if (!b || b.disabled || !G.ranch) return;
+      const tid = b.dataset.t, isRest = b.dataset.act === 'rest';
+      if (!tid && !isRest) return;
+      stopHold(); holdRan = false;
+      holdStart = setTimeout(() => {
+        holdRan = true;
+        if (!runTrainBtn(tid, isRest)) return;
+        holdTick = setInterval(() => { runTrainBtn(tid, isRest); }, 180);
+      }, 420);
+    });
+    ['pointerup', 'pointercancel', 'pointerleave', 'blur'].forEach((ev) => window.addEventListener(ev, stopHold));
     $('#screen-ranch').addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b || b.disabled || !G.ranch) return;
       if (b.id === 'skillSetBtn') { skillSetModal(); return; }
@@ -741,9 +783,9 @@ window.PFRanch = (() => {
         };
         return;
       }
-      if (b.dataset.t) { const r = F.doTrain(G, b.dataset.t, rng); if (r.ok) trainAnim = { id: b.dataset.t, kind: r.kind, start: performance.now(), dur: 1450, label: r.msgs[0] }; afterAction(r, r.kind); }
+      if (b.dataset.t) { if (holdRan) { holdRan = false; return; } runTrainBtn(b.dataset.t, false); }
       else if (b.dataset.cup) { cupFlow(+b.dataset.cup); }
-      else if (b.dataset.act === 'rest') { const r = F.doRest(G, rng); if (r.ok) trainAnim = { id: 'rest', kind: 'normal', start: performance.now(), dur: 1000, label: 'ゆっくりやすんだよ 💤' }; afterAction(r); }
+      else if (b.dataset.act === 'rest') { if (holdRan) { holdRan = false; return; } runTrainBtn(null, true); }
       else if (b.dataset.act === 'explore') exploreFlow();
       else if (b.dataset.feed) afterAction(F.doFeed(G, b.dataset.feed, rng));
       else if (b.dataset.camp) campModal(b.dataset.camp);
