@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>ポーランドボールファーム</title>
-<link rel="stylesheet" href="styles.css?v=20261202">
+<link rel="stylesheet" href="styles.css?v=20261202b">
 </head>
 <body>
 <header>
@@ -100,7 +100,11 @@
       <label><input type="checkbox" id="fbWatch"> かんせんモード（AIどうしでバトル！）</label>
     </div>
     <div style="text-align:center;margin:8px 0"><button id="fbStart" class="big" disabled>⚔️ たたかう！</button></div>
-    <h3>ボールをえらぶ（育成中 ＋ 殿堂入り）</h3>
+    <div id="fbTabs" class="tabs" style="justify-content:center;margin-top:8px">
+      <button data-fbtab="mine" class="on" type="button">🏠 じぶんのボール</button>
+      <button data-fbtab="cup" type="button">🏆 大会CPU（G〜S級）</button>
+    </div>
+    <div id="fbCupRanks" class="tabs" style="justify-content:center" hidden></div>
     <div id="fbPick" class="grid small"></div>
   </section>
 
@@ -136,25 +140,25 @@
 
 <div id="modal" class="modal" hidden><div class="card" id="modalCard"></div></div>
 
-<script src="js/data/characters.js?v=20261202"></script>
-<script src="js/data/recipes.js?v=20261202"></script>
-<script src="js/data/skills.js?v=20261202"></script>
-<script src="js/polandballRenderer.js?v=20261202"></script>
-<script src="js/farmRenderer.js?v=20261202"></script>
-<script src="js/audio.js?v=20261202"></script>
+<script src="js/data/characters.js?v=20261202b"></script>
+<script src="js/data/recipes.js?v=20261202b"></script>
+<script src="js/data/skills.js?v=20261202b"></script>
+<script src="js/polandballRenderer.js?v=20261202b"></script>
+<script src="js/farmRenderer.js?v=20261202b"></script>
+<script src="js/audio.js?v=20261202b"></script>
 <script src="lib/peerjs.min.js"></script>
 <script src="lib/qrcode.min.js"></script>
-<script src="js/farmEngine.js?v=20261202"></script>
-<script src="js/battleEngine.js?v=20261202"></script>
-<script src="js/tournament.js?v=20261202"></script>
-<script src="js/exploreEngine.js?v=20261202"></script>
-<script src="js/storage.js?v=20261202"></script>
-<script src="js/mergeEngine.js?v=20261202"></script>
-<script src="js/battleUI.js?v=20261202"></script>
-<script src="js/ranchUI.js?v=20261202"></script>
-<script src="js/network.js?v=20261202"></script>
-<script src="js/versusUI.js?v=20261202"></script>
-<script src="js/freeBattleUI.js?v=20261202"></script>
-<script src="js/main.js?v=20261202"></script>
+<script src="js/farmEngine.js?v=20261202b"></script>
+<script src="js/battleEngine.js?v=20261202b"></script>
+<script src="js/tournament.js?v=20261202b"></script>
+<script src="js/exploreEngine.js?v=20261202b"></script>
+<script src="js/storage.js?v=20261202b"></script>
+<script src="js/mergeEngine.js?v=20261202b"></script>
+<script src="js/battleUI.js?v=20261202b"></script>
+<script src="js/ranchUI.js?v=20261202b"></script>
+<script src="js/network.js?v=20261202b"></script>
+<script src="js/versusUI.js?v=20261202b"></script>
+<script src="js/freeBattleUI.js?v=20261202b"></script>
+<script src="js/main.js?v=20261202b"></script>
 </body>
 </html>
