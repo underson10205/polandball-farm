@@ -1,6 +1,6 @@
 (() => {
   const { CHARACTERS, BY_ID, RANKS, RANK_COLORS, STAT_KEYS, STAT_NAMES } = PFChars;
-  const { RECIPES, findResult, recipesFor, usedIn } = PFRecipes;
+  const { RECIPES, findResult, recipesFor, usedIn, calcBaseGNeeds, buildTree } = PFRecipes;
   const $ = (s, el = document) => el.querySelector(s);
   let rankFilter = 'ALL';
   const merge = { a: null, b: null };
@@ -17,22 +17,61 @@
     const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = c.name; d.appendChild(nm);
     d.onclick = () => onClick(c); return d;
   }
-  const tag = (id) => { const c = BY_ID[id]; return `<span class="tag" style="background:${RANK_COLORS[c.rank]}">${c.rank}</span> ${c.name}`; };
+  const tag = (id) => { const c = BY_ID[id]; return `<button type="button" class="dexLink" data-jump="${id}"><span class="tag" style="background:${RANK_COLORS[c.rank]}">${c.rank}</span> ${c.name}</button>`; };
   const recipeHtml = (r) => `<div class="recipe">${tag(r.a)} ＋ ${tag(r.b)} ＝ ${tag(r.result)}</div>`;
 
-  function showDetail(c) {
+  let detailHistory = [];
+  function renderTreeHtml(node, depth = 0) {
+    const c = BY_ID[node.id];
+    const indent = depth * 12;
+    if (!node.left || !node.right) {
+      return `<div class="treeNode g" style="margin-left:${indent}px">🌱 ${tag(node.id)} <small>(Gランク)</small></div>`;
+    }
+    return `<div class="treeNode" style="margin-left:${indent}px">${depth === 0 ? '★ ' : '↳ '}${tag(node.id)} <small>＝ ${BY_ID[node.left.id].name} ＋ ${BY_ID[node.right.id].name}</small></div>` +
+      renderTreeHtml(node.left, depth + 1) + renderTreeHtml(node.right, depth + 1);
+  }
+
+  function showDetail(c, pushHist = false) {
+    if (!pushHist) detailHistory = [];
     const max = 999;
     const stats = STAT_KEYS.map((k) => { const sg = c.statGrowth[k]; return `<div class="stat"><span>${STAT_NAMES[k]} <i class="gr" style="background:${PFChars.STAT_GROWTH_COLOR[sg]}">${sg}</i></span><div class="bar"><i style="width:${Math.min(100, c.base[k] / max * 100 * 1.6)}%"></i></div><b>${c.base[k]}</b></div>`; }).join('') + '<div style="font-size:11px;color:#555;margin:3px 0 6px">成長率ランク：A(超あがりやすい) → F(超あがりにくい)</div>';
     const mk = recipesFor(c.id).map(recipeHtml).join('') || '<div class="recipe">ぼくじょうで えらべる！（Gランク）</div>';
     const used = usedIn(c.id).map(recipeHtml).join('') || '<div class="recipe">これいじょうのがっぺいはなし（さいごのゴール！）</div>';
-    $('#modalCard').innerHTML = `<div class="top"></div><h2 style="text-align:center">${c.name}</h2>
+
+    let gNeedsHtml = '';
+    let treeHtml = '';
+    if (c.rank !== 'G') {
+      const needs = calcBaseGNeeds(c.id);
+      const total = Object.values(needs).reduce((a, b) => a + b, 0);
+      const pills = Object.entries(needs).sort((a, b) => b[1] - a[1]).map(([id, cnt]) =>
+        `<button type="button" class="gNeedPill" data-jump="${id}">${BY_ID[id].name} <b>×${cnt}</b></button>`
+      ).join('');
+      gNeedsHtml = `<h3>📦 必要なGランク（ごうけい ${total}たい）</h3><div class="gNeeds">${pills}</div>`;
+      treeHtml = `<details class="treeDetails"><summary>🌳 Gランクまでの合体ツリーをみる</summary><div class="treeBox">${renderTreeHtml(buildTree(c.id))}</div></details>`;
+    }
+
+    const backBtn = detailHistory.length ? `<button id="dexBackBtn" class="miniBtn" type="button" style="margin-bottom:6px">◀ ${BY_ID[detailHistory[detailHistory.length - 1]].name} にもどる</button>` : '';
+    $('#modalCard').innerHTML = `${backBtn}<div class="top"></div><h2 style="text-align:center">${c.name}</h2>
       <p style="text-align:center;margin:0"><span class="tag" style="background:${RANK_COLORS[c.rank]};color:#fff;border-radius:6px;padding:0 8px;font-weight:900">${c.rank}ランク</span> ${c.profileName}</p>
       <p>${c.desc}</p>${stats}
       <div class="stat"><span>じゅみょう</span><b style="width:auto">${c.lifespan}しゅう（${c.growthTypeName}）</b></div>
       <div class="stat"><span>ガッツ回復</span><b style="width:auto">${c.gutsSpeed.toFixed(1)}/秒（${c.gutsSpeedLabel}・固定）</b></div>
-      <h3>★この国の固有技</h3><div class="skills">${PFSkills.UNIQUE_SKILLS.filter((s) => s.owner === c.id).map((s) => `<span class="chip ${s.type}">${s.name} (${PFBattle.RANGE_NAMES[s.range]})</span>`).join('')}</div><h3>つくりかた</h3>${mk}<h3>つかいみち</h3>${used}<button class="close">とじる</button>`;
+      <h3>★この国の固有技</h3><div class="skills">${PFSkills.UNIQUE_SKILLS.filter((s) => s.owner === c.id).map((s) => `<span class="chip ${s.type}">${s.name} (${PFBattle.RANGE_NAMES[s.range]})</span>`).join('')}</div>
+      <h3>つくりかた <small>(タップでたどれるよ)</small></h3>${mk}${gNeedsHtml}${treeHtml}
+      <h3>つかいみち</h3>${used}<button class="close">とじる</button>`;
     $('#modalCard .top').appendChild(makeCanvas(c.id, 180));
-    $('#modal').hidden = false; $('#modalCard .close').onclick = () => { $('#modal').hidden = true; };
+    $('#modal').hidden = false;
+    $('#modalCard .close').onclick = () => { $('#modal').hidden = true; detailHistory = []; };
+    const bk = $('#dexBackBtn');
+    if (bk) bk.onclick = () => { const prevId = detailHistory.pop(); if (prevId && BY_ID[prevId]) showDetail(BY_ID[prevId], true); };
+    $('#modalCard').querySelectorAll('[data-jump]').forEach((btn) => {
+      btn.onclick = () => {
+        const target = BY_ID[btn.dataset.jump];
+        if (!target || target.id === c.id) return;
+        detailHistory.push(c.id);
+        showDetail(target, true);
+      };
+    });
   }
 
   function renderDex() {

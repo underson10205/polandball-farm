@@ -1,7 +1,7 @@
 // データ整合性テスト: node tests/data.test.js
 const assert = require('assert');
 const { CHARACTERS, BY_ID, RANKS, STAT_KEYS } = require('../js/data/characters.js');
-const { RECIPES, findResult, usedIn } = require('../js/data/recipes.js');
+const { RECIPES, findResult, usedIn, calcBaseGNeeds } = require('../js/data/recipes.js');
 const { SKILLS, UNIQUE_SKILLS, STARTER_UNIQUE } = require('../js/data/skills.js');
 
 // 48体 / ID重複なし / ランク内訳
@@ -50,4 +50,5 @@ CHARACTERS.forEach((c) => {
   }
 });
 CHARACTERS.filter((c) => c.rank !== 'S').forEach((c) => assert.ok(usedIn(c.id).length > 0, `進化先なし: ${c.rank} ${c.id}`));
+const spNeeds = calcBaseGNeeds('space_poland'); assert.ok(Object.keys(spNeeds).every((id) => BY_ID[id].rank === 'G') && Object.values(spNeeds).reduce((a, b) => a + b, 0) >= 8, '宇宙ポーランドのGランク必要体数が算出できる');
 console.log('OK: 150体 / 126レシピ / 全キャラ到達可能 / 技', SKILLS.length);

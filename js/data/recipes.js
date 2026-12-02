@@ -147,7 +147,26 @@
   function recipesFor(id) { return RECIPES.filter((r) => r.result === id); }
   function usedIn(id) { return RECIPES.filter((r) => r.a === id || r.b === id); }
 
-  const api = { RECIPES, findResult, recipesFor, usedIn };
+  // Gランクからそのキャラを作るのに必要なGランク各キャラの体数を集計
+  function calcBaseGNeeds(id) {
+    const out = {};
+    const walk = (cid) => {
+      const rs = recipesFor(cid);
+      if (!rs.length) { out[cid] = (out[cid] || 0) + 1; return; }
+      walk(rs[0].a);
+      walk(rs[0].b);
+    };
+    walk(id);
+    return out;
+  }
+  // Gランクまでの合体ツリー構造を返す
+  function buildTree(id) {
+    const rs = recipesFor(id);
+    if (!rs.length) return { id, left: null, right: null };
+    return { id, left: buildTree(rs[0].a), right: buildTree(rs[0].b) };
+  }
+
+  const api = { RECIPES, calcBaseGNeeds, buildTree, findResult, recipesFor, usedIn };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.PFRecipes = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -163,3 +163,13 @@ input, textarea { -webkit-user-select:text; user-select:text; font-size:16px; }
 
 .autoItemRow { margin:4px 0 6px; font-size:13px; font-weight:900; }
 .autoItemRow select { font:inherit; font-size:13px; border:3px solid var(--ink); border-radius:8px; padding:3px 8px; background:#fffbe6; margin-left:4px; }
+
+.dexLink { font:inherit; font-size:12px; font-weight:900; background:#fff; border:2px solid var(--ink); border-radius:8px; padding:2px 6px; cursor:pointer; display:inline-flex; align-items:center; gap:3px; margin:2px 1px; }
+.dexLink:hover { background:#fff3b0; }
+.gNeeds { display:flex; flex-wrap:wrap; gap:5px; margin:4px 0 8px; }
+.gNeedPill { font:inherit; font-size:12px; font-weight:900; background:#e8f8ee; border:2px solid #2aa34a; border-radius:10px; padding:3px 8px; cursor:pointer; }
+.gNeedPill b { color:#d62828; }
+.treeDetails { margin:8px 0; background:#f8fbff; border:2px solid var(--ink); border-radius:10px; padding:6px 8px; }
+.treeDetails summary { font-weight:900; font-size:13px; cursor:pointer; }
+.treeBox { margin-top:6px; max-height:240px; overflow:auto; font-size:11px; }
+.treeNode { padding:2px 0; white-space:nowrap; }
