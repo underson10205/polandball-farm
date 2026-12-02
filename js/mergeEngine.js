@@ -16,15 +16,16 @@
     if (uidA === uidB) return { ok: false, reason: 'おなじボールはえらべないよ' };
     const a = find(G, uidA), b = find(G, uidB);
     if (!a || !b) return { ok: false, reason: '引退ルームにいないボールだよ' };
-    const resultId = Recipes.findResult(a.charId, b.charId);
-    if (!resultId) return { ok: false, reason: 'このくみあわせのレシピはないよ…', a, b };
+    const recipeResult = Recipes.findResult(a.charId, b.charId);
+    const isRebirth = !recipeResult;
+    const resultId = recipeResult || a.charId; // レシピがない場合は1番目に選んだキャラが生まれ変わる
     const bonusMin = {}, bonusMax = {};
     STAT_KEYS.forEach((k) => {
       const sum = a.stats[k] + b.stats[k];
       bonusMin[k] = Math.round(sum * MIN_RATE);
       bonusMax[k] = Math.round(sum * MAX_RATE);
     });
-    return { ok: true, resultId, result: BY_ID[resultId], bonusMin, bonusMax, a, b };
+    return { ok: true, resultId, isRebirth, result: BY_ID[resultId], bonusMin, bonusMax, a, b };
   }
 
   // 併合を実行。素材2体は引退ルームから卒業し (殿堂入りには残る)、新キャラの育成が始まる。
@@ -41,7 +42,7 @@
     Farm.startRanch(G, p.resultId, rng, { bonus });
     G.mergeCount = (G.mergeCount || 0) + 1;
     const msgs = [
-      `✨ ${p.a.name} ＋ ${p.b.name} ＝ ${p.result.name}！（ステータス合計の${ratePct}%ひきつぎ！）`,
+      `${p.isRebirth ? '🔄' : '✨'} ${p.a.name} ＋ ${p.b.name} ＝ ${p.result.name}${p.isRebirth ? '（パワーアップ転生！）' : '！'}（ステータス合計の${ratePct}%ひきつぎ！）`,
       `${p.a.name}と${p.b.name}は殿堂入りボックスにのこっているよ`,
     ];
     return { ok: true, resultId: p.resultId, rate, ratePct, bonus, preview: p, msgs };

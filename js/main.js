@@ -56,7 +56,7 @@
     let res = null;
     if (merge.a && merge.b) res = findResult(merge.a, merge.b);
     setSlot('slotR', res);
-    if (merge.a && merge.b && !res) $('#slotR .nm').textContent = 'レシピなし…';
+    if (merge.a && merge.b && !res) { FarmRenderer.renderToCanvas($('#slotR canvas'), merge.a, 'happy', 0.3); $('#slotR .nm').textContent = BY_ID[merge.a].name + ' (うまれかわり)'; }
     if (res) { FarmRenderer.renderToCanvas($('#slotR canvas'), res, 'happy', 0.3); $('#slotR .nm').textContent = BY_ID[res].name + '！'; }
   }
   function renderMergePick() {

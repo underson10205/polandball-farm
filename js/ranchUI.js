@@ -108,7 +108,7 @@ window.PFRanch = (() => {
     const list = $('#retiredList'); list.innerHTML = '';
     if (!G.retired.length) list.innerHTML = '<em>まだ引退したボールはいません</em>';
     G.retired.forEach((rec) => {
-      const d = miniCard(rec, selMerge.includes(rec.uid) ? 'sel' : '');
+      const sIdx = selMerge.indexOf(rec.uid); const d = miniCard(rec, sIdx >= 0 ? 'sel' : ''); if (sIdx >= 0) d.insertAdjacentHTML('beforeend', `<span class="pickTag ${sIdx === 0 ? 'a' : 'b'}">${sIdx + 1}</span>`);
       d.onclick = () => { selMerge = selMerge.includes(rec.uid) ? selMerge.filter((x) => x !== rec.uid) : [...selMerge, rec.uid].slice(-2); renderRetired(); };
       list.appendChild(d);
     });
@@ -116,7 +116,7 @@ window.PFRanch = (() => {
     const p = selMerge.length === 2 ? PFMerge.preview(G, selMerge[0], selMerge[1]) : null;
     if (!p) { info.textContent = selMerge.length ? 'もう1たいえらんでね' : ''; btn.disabled = true; return; }
     if (!p.ok) { info.innerHTML = `<b class="warn">${p.reason}</b>`; btn.disabled = true; return; }
-    info.innerHTML = `<b>${p.a.name} ＋ ${p.b.name} ＝ <span style="color:${RANK_COLORS[p.result.rank]}">${p.result.name} (${p.result.rank}ランク)</span></b><br>` +
+    info.innerHTML = `<b>${p.a.name} ＋ ${p.b.name} ＝ <span style="color:${RANK_COLORS[p.result.rank]}">${p.result.name} (${p.result.rank}ランク)</span>${p.isRebirth ? ' 🔄うまれかわり' : ''}</b><br>` +
       `ひきつぎ(合計の10〜25%): ${STAT_KEYS.map((k) => STAT_NAMES[k] + '+' + p.bonusMin[k] + '〜' + p.bonusMax[k]).join(' ')}<br><small>※技は引き継がず、あたらしい国の固有技でスタート！</small>`;
     btn.disabled = false;
   }

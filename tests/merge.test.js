@@ -19,7 +19,7 @@ const gameWith = (...recs) => { const G = F.newGame(); recs.forEach((r) => { G.r
   assert.strictEqual(M.preview(G, 'b', 'a').resultId, 'plc', '順不同');
   assert.strictEqual(M.preview(G, 'a', 'a').ok, false); assert.strictEqual(M.preview(G, 'a', null).ok, false); assert.strictEqual(M.preview(G, 'a', 'zzz').ok, false);
   const G2 = gameWith(rec('x', 'poland', 100), rec('y', 'japan', 100));
-  const bad = M.preview(G2, 'x', 'y'); assert.strictEqual(bad.ok, false); assert.ok(/レシピ/.test(bad.reason), 'レシピ外は併合できない');
+  const reb = M.preview(G2, 'x', 'y'); assert.ok(reb.ok && reb.isRebirth && reb.resultId === 'poland', 'レシピ外は1番目に選んだキャラが生まれ変わる');
 }
 // 2) 併合: 素材は引退ルームから卒業・殿堂入りには残る・新キャラの育成開始・ステ加算
 {
@@ -33,10 +33,12 @@ const gameWith = (...recs) => { const G = F.newGame(); recs.forEach((r) => { G.r
   assert.ok(G.ranch.skills.includes('u_plc_hussar') && !G.ranch.skills.includes('headbutt'), '技は引き継がず新キャラの固有技でスタート'); assert.strictEqual(G.mergeCount, 1); assert.ok(G.discovered.includes('plc'));
   assert.strictEqual(M.doMerge(G, 'c', 'a', seeded(1)).ok, false, '育成中は併合できない');
 }
-// 3) 失敗時は状態を変えない
+// 3) 失敗時(同一UID等)は状態を変えない & レシピ外は1番目のキャラが転生する
 {
-  const G = gameWith(rec('x', 'poland', 100), rec('y', 'japan', 100)); const before = JSON.stringify(G);
-  assert.strictEqual(M.doMerge(G, 'x', 'y', seeded(1)).ok, false); assert.strictEqual(JSON.stringify(G), before);
+  const G = gameWith(rec('x', 'space_poland', 1000), rec('y', 'earthball', 1000)); const before = JSON.stringify(G);
+  assert.strictEqual(M.doMerge(G, 'x', 'x', seeded(1)).ok, false); assert.strictEqual(JSON.stringify(G), before);
+  const rr = M.doMerge(G, 'x', 'y', seeded(2));
+  assert.ok(rr.ok && rr.resultId === 'space_poland' && rr.preview.isRebirth && G.ranch.charId === 'space_poland' && G.ranch.stats.pow > BY_ID.space_poland.base.pow, 'Sランク同士も1番目がパワーアップ転生できる');
 }
 // 4) 全36レシピをGランクから順番に併合でき、最終的に地球ボール・宇宙ポーランドに到達する
 {
