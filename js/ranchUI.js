@@ -533,7 +533,7 @@ window.PFRanch = (() => {
     const gainHtml = Object.entries(res.gains || {}).map(([k, v]) => `<span class="gainPill">${STAT_NAMES[k]} +${v}</span>`).join(' ');
     const sk = res.learned;
     const skillHtml = sk
-      ? `<div class="vicRank" style="text-align:center">🌟 あたらしい技をおぼえた！！<br><span class="chip ${sk.type}" style="font-size:16px;padding:3px 10px;margin:6px 0">${sk.owner ? '★固有 ' : ''}${sk.name}</span><br><small>きょり:${PFBattle.RANGE_NAMES[sk.range]} / 威力${sk.power} / 命中${sk.acc}% / ガッツ${sk.guts}</small></div>`
+      ? `<div class="vicRank" style="text-align:center">🌟 あたらしい技をおぼえた！！<br><span class="chip ${sk.type}" style="font-size:16px;padding:3px 10px;margin:6px 0">${sk.owner ? '★固有 ' : ''}${sk.name}</span><br><small>きょり:${PFBattle.RANGE_NAMES[sk.range]} / 威力${sk.power} / 命中${sk.acc}% / クリ${sk.crit||8}% / ガッツ${sk.guts}</small></div>`
       : `<div class="recipe" style="text-align:center">こんかいは条件をみたす新しい技はなかったよ（能力はしっかりアップ！）</div>`;
     $('#modalCard').innerHTML = `<h2 style="text-align:center">✈️ ${res.camp.name} のせいか！</h2>
       <canvas id="campCv" width="340" height="145" style="width:100%;border:3px solid var(--ink);border-radius:12px;display:block;margin-bottom:8px"></canvas>
@@ -577,7 +577,7 @@ window.PFRanch = (() => {
           ? `<span class="lack">${r.name}${r.need} (あと${r.lack}たりない)</span>`
           : `<span class="met">${r.name}${r.need} OK</span>`).join(' ');
       }
-      return `<div class="campRow"><div><span class="chip ${sk.type}">${sk.owner ? '★固有 ' : ''}${sk.name}</span> <small>きょり:${rName} / 威力${sk.power} / 命中${sk.acc}% / ガッツ${sk.guts}</small></div><div class="campReq">${stHtml}</div></div>`;
+      return `<div class="campRow"><div><span class="chip ${sk.type}">${sk.owner ? '★固有 ' : ''}${sk.name}</span> <small>${{acc:'[命中技] ',dmg:'[大ダメ] ',crit:'[クリ技] ',ult:'[超必殺] '}[sk.role]||''}きょり:${rName} / 威力${sk.power} / 命中${sk.acc}% / クリ${sk.crit||8}% / ガッツ${sk.guts}</small></div><div class="campReq">${stHtml}</div></div>`;
     }).join('');
     const canGo = G.money >= pv.camp.cost && !G.ranch.injured;
     $('#modalCard').innerHTML = `<h2 style="text-align:center">✈️ ${pv.camp.name}</h2>
@@ -604,7 +604,7 @@ window.PFRanch = (() => {
         const eqCount = list.filter((s) => eq.includes(s.id)).length;
         const btns = list.length ? list.map((s) => {
           const on = eq.includes(s.id);
-          return `<button class="skToggle ${on ? 'on ' + s.type : 'off'}" data-eq="${s.id}">${on ? '✅ ' : ''}${s.name}<small>威力${s.power} / 命中${s.acc}% / ガッツ${s.guts}</small></button>`;
+          return `<button class="skToggle ${on ? 'on ' + s.type : 'off'}" data-eq="${s.id}">${on ? '✅ ' : ''}${s.name}<small>威力${s.power} / 命中${s.acc}% / クリ${s.crit||8}% / ガッツ${s.guts}</small></button>`;
         }).join('') : '<em style="font-size:12px;color:#888">おぼえている技なし</em>';
         return `<div class="skGroup"><div class="skHead">きょり：${PFBattle.RANGE_NAMES[rk]}（セット ${eqCount}/${F.MAX_EQUIP_PER_RANGE}）</div><div class="skGrid">${btns}</div></div>`;
       }).join('');
