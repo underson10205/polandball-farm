@@ -48,8 +48,11 @@ window.PFRanch = (() => {
     const inv = Object.entries(G.items).filter(([id, n]) => n > 0 && F.ITEMS[id]);
     $('#cShop').innerHTML = [...Object.keys(F.STAT_ITEMS), 'charm'].map((id) => `<button data-buy="${id}">${F.ITEMS[id].name}<small>${F.ITEMS[id].price}G ${F.ITEMS[id].desc}</small></button>`).join('');
     const itemDis = m.itemUsedWeek === m.week ? 'disabled' : '';
-    $('#cItems').innerHTML = inv.length ? inv.map(([id, n]) => `<button ${itemDis} data-use="${id}">${F.ITEMS[id].name} ×${n}<small>${itemDis ? 'こんしゅうはもうつかったよ' : F.ITEMS[id].desc}</small></button>` +
-      (id === 'ancient_gem' ? `<button data-sell="1">ほうせきをうる<small>+${F.ITEMS.ancient_gem.sell}G</small></button>` : '')).join('') : '<em>アイテムなし</em>';
+    $('#cItems').innerHTML = inv.length ? inv.map(([id, n]) => {
+      const it = F.ITEMS[id];
+      if (it.sell) return `<button data-sell="${id}" style="background:#ffe082">${it.name} ×${n}<small>タップでうる (+${it.sell}G)</small></button>`;
+      return `<button ${itemDis} data-use="${id}">${it.name} ×${n}<small>${itemDis ? 'こんしゅうはもうつかったよ' : it.desc}</small></button>`;
+    }).join('') : '<em>アイテムなし</em>';
   }
 
   function renderPick() {
@@ -430,7 +433,6 @@ window.PFRanch = (() => {
         <div class="resBox">
           <div>📍 ばしょ: <b>${summary.siteName}</b></div>
           <div>✅ せいこう: <b>${summary.wins} / 3 かい</b></div>
-          <div class="vicPrize">💰 みつけたおかね: +${summary.totalMoney}G</div>
           <div>🎒 ひろったアイテム: <b>${itemText}</b></div>
           <div class="vicRank">${rewText}</div>
           
@@ -695,7 +697,7 @@ window.PFRanch = (() => {
       else if (b.dataset.camp) campModal(b.dataset.camp);
       else if (b.dataset.buy) { log(F.buy(G, b.dataset.buy).msgs); render(); }
       else if (b.dataset.use) { const r = F.useItem(G, b.dataset.use, rng); afterAction(r, r.ok ? 'great' : ''); }
-      else if (b.dataset.sell) { log(F.sellGem(G).msgs); render(); }
+      else if (b.dataset.sell) { const r = F.sellItem(G, b.dataset.sell); log(r.msgs); lastToast = r.msgs[0] ? { text: r.msgs[0], kind: 'great' } : lastToast; render(); }
     });
     $('#mergeBtn').onclick = mergeFlow;
     $('#resetBtn').onclick = () => { if (confirm('セーブデータを消して最初からやり直す？')) { G = PFStorage.reset(); logLines = []; render(); renderLog(); } };

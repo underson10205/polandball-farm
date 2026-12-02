@@ -37,9 +37,14 @@
     const win = rng() < p; const rank = BY_ID[m.charId].rankIndex;
     let gotMoney = 0, gotItem = null, gotInjured = false;
     if (win) {
-      ex.wins += 1; gotMoney = ri(rng, 200, 500) * (1 + rank * 0.5) | 0; G.money += gotMoney;
-      msgs.push(`${opt.label}…せいこう！ ${gotMoney}G見つけた`);
-      if (rng() < 0.3) { const ks = Object.keys(Farm.STAT_ITEMS); const k = ks[ri(rng, 0, ks.length - 1)]; G.items[k] = (G.items[k] || 0) + 1; gotItem = k; msgs.push(`${Farm.ITEMS[k].name}をひろった！`); }
+      ex.wins += 1;
+      const roll = rng();
+      let k;
+      if (roll < 0.45) k = 'gold_coin';
+      else if (roll < 0.72) k = 'silver_cup';
+      else { const ks = Object.keys(Farm.STAT_ITEMS); k = ks[ri(rng, 0, ks.length - 1)]; }
+      G.items[k] = (G.items[k] || 0) + 1; gotItem = k;
+      msgs.push(`${opt.label}…せいこう！ ${Farm.ITEMS[k].name}を見つけた！`);
     } else {
       msgs.push(`${opt.label}…しっぱい！`);
       

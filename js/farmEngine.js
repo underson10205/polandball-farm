@@ -47,7 +47,9 @@
     charm: { name: '🍀 トレーニングおまもり', price: 800, desc: 'つぎのトレーニングがだいせいこう' },
     goldapple: { name: '🍏 こがねのリンゴ', price: 0, desc: 'じゅみょうが8しゅうのびる (ひばい品)' },
     star_shard: { name: '⭐ ほしのかけら', price: 0, desc: 'ぜんステータス+15 (ひばい品)' },
-    ancient_gem: { name: '💎 こだいのほうせき', price: 0, desc: 'うるとおかねになる (ひばい品)', sell: 2500 },
+    gold_coin: { name: '🪙 おうごんのコイン', price: 0, desc: 'うると800Gになる (換金アイテム)', sell: 800 },
+    silver_cup: { name: '🏺 ぎんのつぼ', price: 0, desc: 'うると1500Gになる (換金アイテム)', sell: 1500 },
+    ancient_gem: { name: '💎 こだいのほうせき', price: 0, desc: 'うると2500Gになる (換金アイテム)', sell: 2500 },
   };
   const CAMP_RULES = {
     europe: { gain: ['pow', 'def'], filter: (s) => s.type === 'pow' },
@@ -148,7 +150,7 @@
       if (m.injured > 0) m.injured -= 1;
       const cal = calendar(m.week);
       if (cal.weekInMonth === 1) {
-        G.money += 500; msgs.push(`${cal.year}ねん${cal.month}がつ！ おこづかい500G`);
+        msgs.push(`${cal.year}ねん${cal.month}がつになった！`);
         if ([3, 4, 9, 10].includes(cal.month) && !m.invite) { m.invite = { until: m.week + 4 }; msgs.push('🗺️ たんけんの招待状がとどいた！'); }
       }
       if (m.invite && m.week > m.invite.until) { m.invite = null; msgs.push('招待状のきげんがきれた…'); }
@@ -268,10 +270,13 @@
     if (G.money < it.price) return { ok: false, msgs: ['おかねがたりない！'] };
     G.money -= it.price; G.items[id] = (G.items[id] || 0) + 1; return { ok: true, msgs: [`${it.name}をかった！`] };
   }
-  function sellGem(G) {
-    if (!G.items.ancient_gem) return { ok: false, msgs: [] };
-    G.items.ancient_gem -= 1; G.money += ITEMS.ancient_gem.sell; return { ok: true, msgs: [`こだいのほうせきを${ITEMS.ancient_gem.sell}Gでうった！`] };
+  function sellItem(G, id) {
+    const it = ITEMS[id];
+    if (!it || !it.sell || !G.items[id]) return { ok: false, msgs: [] };
+    G.items[id] -= 1; G.money += it.sell;
+    return { ok: true, msgs: [`${it.name}を${it.sell}Gでうった！`] };
   }
+  function sellGem(G) { return sellItem(G, 'ancient_gem'); }
   function useItem(G, id, rng = Math.random) {
     const m = G.ranch; if (!m || !G.items[id]) return { ok: false, msgs: ['もっていない'] };
     if (m.itemUsedWeek === m.week) return { ok: false, msgs: ['アイテムは1しゅうに1かいまでだよ！'] };
@@ -327,6 +332,6 @@
     return { ok: true, learned, gains, camp, msgs };
   }
 
-  const api = { LIGHT, HEAVY, FOODS, ITEMS, STAT_ITEMS, STAGES, CAP, calendar, stageOf, growthMult, newGame, newMonster, startRanch, advanceWeeks, finalizeRetire, parkRanch, resumeBench, retireNow, doTrain, doRest, doFeed, buy, sellGem, useItem, goCamp, campPreview, getEquippedSkills, toggleEquipSkill, MAX_EQUIP_PER_RANGE, failChance, injuryChance, CAMP_RULES };
+  const api = { LIGHT, HEAVY, FOODS, ITEMS, STAT_ITEMS, STAGES, CAP, calendar, stageOf, growthMult, newGame, newMonster, startRanch, advanceWeeks, finalizeRetire, parkRanch, resumeBench, retireNow, doTrain, doRest, doFeed, buy, sellItem, sellGem, useItem, goCamp, campPreview, getEquippedSkills, toggleEquipSkill, MAX_EQUIP_PER_RANGE, failChance, injuryChance, CAMP_RULES };
   if (isNode) module.exports = api; else root.PFFarm = api;
 })(typeof window !== 'undefined' ? window : globalThis);
