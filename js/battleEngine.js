@@ -31,7 +31,7 @@
       name: spec.name || ch.name, charId: spec.charId, stats, skills, maxHp: stats.lif, hp: stats.lif,
       guts: spec.guts == null ? 50 : spec.guts, busy: 0,
       gutsRate: ch.gutsSpeed || 3.6,
-      moveSpeed: 0.72 + Math.min(1, stats.spd / 2000) * 0.48,
+      moveSpeed: 0.72 + Math.min(1, stats.spd / 3000) * 0.48,
       x: initX, moveDir: 0, moveTarget: null,
       moodT: 0, mood: 'normal',
     };
@@ -245,7 +245,7 @@
   function sanitizeSpec(spec) {
     if (!spec || typeof spec !== 'object' || !Chars.BY_ID[spec.charId]) return null;
     const stats = {};
-    for (const k of Chars.STAT_KEYS) { const v = Number(spec.stats && spec.stats[k]); if (!Number.isFinite(v)) return null; stats[k] = clamp(Math.round(v), 1, 2000); }
+    for (const k of Chars.STAT_KEYS) { const v = Number(spec.stats && spec.stats[k]); if (!Number.isFinite(v)) return null; stats[k] = clamp(Math.round(v), 1, 3000); }
     const skills = (Array.isArray(spec.skills) ? spec.skills : []).filter((id) => Skills.BY_ID[id]).slice(0, 12);
     if (!skills.length) return null;
     return { charId: spec.charId, name: String(spec.name || Chars.BY_ID[spec.charId].name).slice(0, 20), stats, skills, fatigue: 0 };
