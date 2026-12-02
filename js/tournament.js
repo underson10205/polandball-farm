@@ -37,7 +37,7 @@
     return { name: ch.name, charId: ch.id, stats, skills: enemySkills(stats, ch.id), fatigue: 0, ai: cup.ai };
   }
 
-  const cupAvailable = (m) => !!m && !m.retiring && !m.injured && Farm.calendar(m.week).weekInMonth === 4;
+  const cupAvailable = (m) => !!m && !m.retiring && Farm.calendar(m.week).weekInMonth === 4;
   const unlockedCups = (G) => { const lv = (G.ranch && G.ranch.cupRank) || 0; return CUPS.filter((c, i) => i <= lv); };
   const canEnterCup = (G, rankIdx) => !!G.ranch && rankIdx <= (G.ranch.cupRank || 0);
 

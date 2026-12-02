@@ -43,7 +43,6 @@
   };
   const ITEMS = {
     ...STAT_ITEMS,
-    medicine: { name: '💊 ケガのくすり', price: 300, desc: 'ケガがすぐなおる' },
     charm: { name: '🍀 トレーニングおまもり', price: 800, desc: 'つぎのトレーニングがだいせいこう' },
     goldapple: { name: '🍏 こがねのリンゴ', price: 0, desc: 'じゅみょうが8しゅうのびる (ひばい品)' },
     star_shard: { name: '⭐ ほしのかけら', price: 0, desc: 'ぜんステータス+15 (ひばい品)' },
@@ -180,12 +179,12 @@
   }
 
   function failChance(f, heavy) { return heavy ? 0.06 : 0; }
-  function injuryChance(f, heavy) { return heavy ? 0.03 : 0; }
+  function injuryChance() { return 0; }
 
   function doTrain(G, trainId, rng) {
     const m = G.ranch; const msgs = [];
     if (!m || m.retiring) return { ok: false, msgs: ['いま育成していません'] };
-    if (m.injured > 0) return { ok: false, msgs: ['ケガをしているのでトレーニングできない！'] };
+    
     const t = LIGHT.find((x) => x.id === trainId) || HEAVY.find((x) => x.id === trainId);
     if (!t) return { ok: false, msgs: ['そんなトレーニングはない'] };
     const heavy = !!t.sub; const fat0 = m.fatigue;
@@ -256,8 +255,7 @@
       addStat(m, it.stat, v); gains[it.stat] = v;
       msgs.push(`${it.name}！ ${STAT_NAMES[it.stat]}+${v}`);
     }
-    else if (id === 'medicine') { if (!m.injured) return { ok: false, msgs: ['ケガをしていない'] }; m.injured = 0; msgs.push('ケガがなおった！'); }
-    else if (id === 'charm') { if (m.charm) return { ok: false, msgs: ['すでにおまもりをつけている'] }; m.charm = true; msgs.push('つぎのトレーニングはだいせいこうまちがいなし！'); }
+        else if (id === 'charm') { if (m.charm) return { ok: false, msgs: ['すでにおまもりをつけている'] }; m.charm = true; msgs.push('つぎのトレーニングはだいせいこうまちがいなし！'); }
     else if (id === 'goldapple') { m.lifespan += 8; msgs.push('じゅみょうが8しゅうのびた！'); }
     else if (id === 'star_shard') { STAT_KEYS.forEach((k) => { addStat(m, k, 15); gains[k] = 15; }); msgs.push('ぜんステータス+15！'); }
     else return { ok: false, msgs: ['ここでは使えない'] };
@@ -282,7 +280,7 @@
   function goCamp(G, campId, rng) {
     const m = G.ranch; const camp = Skills.TRAINING_CAMPS.find((c) => c.id === campId); const rule = CAMP_RULES[campId];
     if (!m || m.retiring || !camp) return { ok: false, msgs: [] };
-    if (m.injured > 0) return { ok: false, msgs: ['ケガをしているので修行にいけない'] };
+    
     if (G.money < camp.cost) return { ok: false, msgs: ['おかねがたりない！'] };
     G.money -= camp.cost; const msgs = [`${camp.name}へ修行にでかけた！`];
     const gains = {};

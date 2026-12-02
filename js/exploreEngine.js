@@ -18,7 +18,7 @@
   function start(G, rng) {
     const m = G.ranch;
     if (!m || m.retiring || !m.invite) return { ok: false, msgs: ['たんけんの招待状がない'] };
-    if (m.injured > 0) return { ok: false, msgs: ['ケガをしているのでたんけんにいけない'] };
+    
     const site = SITES[ri(rng, 0, SITES.length - 1)];
     const rank = BY_ID[m.charId].rankIndex;
     const steps = site.steps.map((text) => ({ text, options: shuffle(PICK_STATS, rng).slice(0, 3).map((s) => ({ stat: s, label: LABELS[s], statName: STAT_NAMES[s] })) }));
@@ -42,7 +42,7 @@
       if (rng() < 0.3) { const ks = Object.keys(Farm.STAT_ITEMS); const k = ks[ri(rng, 0, ks.length - 1)]; G.items[k] = (G.items[k] || 0) + 1; gotItem = k; msgs.push(`${Farm.ITEMS[k].name}をひろった！`); }
     } else {
       msgs.push(`${opt.label}…しっぱい！`);
-      if (rng() < 0.15) { m.injured = 1; gotInjured = true; msgs.push('ケガをしてしまった！'); }
+      
     }
     ex.step += 1; const done = ex.step >= ex.steps.length; let reward = null;
     if (done) {

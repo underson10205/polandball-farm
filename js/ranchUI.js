@@ -21,7 +21,7 @@ window.PFRanch = (() => {
     $('#rInfo').innerHTML = `<div class="rname">${m.name} <span class="rk" style="background:${RANK_COLORS[ch.rank]}">${ch.rank}</span></div>
       <div>${cal.year}ねん${cal.month}がつ${cal.weekInMonth}しゅうめ ・ ${st.name}（${ch.growthTypeName}）</div>
       <div class="stat"><span>じゅみょう</span>${bar(m.week, m.lifespan, '#7bd88f')}<b>${m.week}/${m.lifespan}</b></div>
-      <div>💰 ${G.money}G ${m.injured ? `<b class="warn">🤕ケガ(あと${m.injured}しゅう)</b>` : ''} ${m.charm ? '🍀おまもり' : ''} ${m.invite ? '🗺️招待状あり' : ''}</div>`;
+      <div>💰 ${G.money}G  ${m.charm ? '🍀おまもり' : ''} ${m.invite ? '🗺️招待状あり' : ''}</div>`;
     const toastHtml = lastToast ? `<div class="rToast ${lastToast.kind || ''}">${lastToast.text}</div>` : '';
     $('#rStats').innerHTML = toastHtml + STAT_KEYS.map((k) => {
       const d = lastGains[k];
@@ -31,12 +31,12 @@ window.PFRanch = (() => {
     }).join('') +
       `<div class="stat"><span>ガッツ回復</span>${bar(ch.gutsSpeed, 5.2, '#4da6ff')}<b style="width:auto">${ch.gutsSpeed.toFixed(1)}/秒(${ch.gutsSpeedLabel}・固定)</b></div>` +
       `<div class="skills">${F.getEquippedSkills(m).map((id) => { const s = PFSkills.BY_ID[id]; return `<span class="chip ${s.type}">${s.name}</span>`; }).join('')} <button id="skillSetBtn" class="miniBtn" type="button">🔧 技セット(${F.getEquippedSkills(m).length}/${m.skills.length})</button></div>`;
-    const dis = m.injured ? 'disabled' : '';
+    const dis = '';
     $('#cLight').innerHTML = F.LIGHT.map((t) => `<button ${dis} data-t="${t.id}">${t.name}<small>${STAT_NAMES[t.main]}</small></button>`).join('');
     $('#cHeavy').innerHTML = F.HEAVY.map((t) => `<button class="heavy" ${dis} data-t="${t.id}">${t.name}<small>${STAT_NAMES[t.main]}↑${STAT_NAMES[t.down]}↓</small></button>`).join('');
     $('#cOther').innerHTML = `<button data-act="rest">やすむ<small>1しゅうやすむ</small></button>`;
     $('#cCamp').innerHTML = PFSkills.TRAINING_CAMPS.map((c) => `<button ${dis} data-camp="${c.id}">${c.name}<small>${c.cost}G・4しゅう</small></button>`).join('');
-    $('#cExplore').innerHTML = `<button ${m.invite && !m.injured ? '' : 'disabled'} data-act="explore">たんけんにいく<small>${m.invite ? '2しゅう' : '招待状なし(春・秋にとどく)'}</small></button>`;
+    $('#cExplore').innerHTML = `<button ${m.invite ? '' : 'disabled'} data-act="explore">たんけんにいく<small>${m.invite ? '2しゅう' : '招待状なし(春・秋にとどく)'}</small></button>`;
     const avail = PFTournament.cupAvailable(m);
     const myRank = m.cupRank || 0, myWon = m.wonCups || [];
     $('#cCup').innerHTML = PFTournament.CUPS.map((c, i) => {
@@ -46,7 +46,7 @@ window.PFRanch = (() => {
       return `<button ${canGo ? '' : 'disabled'} data-cup="${i}">${c.name}${myWon.includes(c.rank) ? ' 🏆' : ''}<small>${sub}</small></button>`;
     }).join('');
     const inv = Object.entries(G.items).filter(([id, n]) => n > 0 && F.ITEMS[id]);
-    $('#cShop').innerHTML = [...Object.keys(F.STAT_ITEMS), 'medicine', 'charm'].map((id) => `<button data-buy="${id}">${F.ITEMS[id].name}<small>${F.ITEMS[id].price}G ${F.ITEMS[id].desc}</small></button>`).join('');
+    $('#cShop').innerHTML = [...Object.keys(F.STAT_ITEMS), 'charm'].map((id) => `<button data-buy="${id}">${F.ITEMS[id].name}<small>${F.ITEMS[id].price}G ${F.ITEMS[id].desc}</small></button>`).join('');
     const itemDis = m.itemUsedWeek === m.week ? 'disabled' : '';
     $('#cItems').innerHTML = inv.length ? inv.map(([id, n]) => `<button ${itemDis} data-use="${id}">${F.ITEMS[id].name} ×${n}<small>${itemDis ? 'こんしゅうはもうつかったよ' : F.ITEMS[id].desc}</small></button>` +
       (id === 'ancient_gem' ? `<button data-sell="1">ほうせきをうる<small>+${F.ITEMS.ancient_gem.sell}G</small></button>` : '')).join('') : '<em>アイテムなし</em>';
@@ -393,7 +393,7 @@ window.PFRanch = (() => {
           <div class="vicPrize">💰 みつけたおかね: +${summary.totalMoney}G</div>
           <div>🎒 ひろったアイテム: <b>${itemText}</b></div>
           <div class="vicRank">${rewText}</div>
-          ${summary.injured ? '<div class="warn">🤕 たんけんでケガをしてしまった…</div>' : ''}
+          
         </div>
         <button id="expDoneBtn" class="big" style="width:100%;margin-top:8px">ぼくじょうにもどる</button>`;
       expMode = summary.wins >= 2 ? 'win' : 'fail';
@@ -579,7 +579,7 @@ window.PFRanch = (() => {
       }
       return `<div class="campRow"><div><span class="chip ${sk.type}">${sk.owner ? '★固有 ' : ''}${sk.name}</span> <small>${{acc:'[命中技] ',dmg:'[大ダメ] ',crit:'[クリ技] ',ult:'[超必殺] '}[sk.role]||''}きょり:${rName} / 威力${sk.power} / 命中${sk.acc}% / クリ${sk.crit||8}% / ガッツ${sk.guts}</small></div><div class="campReq">${stHtml}</div></div>`;
     }).join('');
-    const canGo = G.money >= pv.camp.cost && !G.ranch.injured;
+    const canGo = G.money >= pv.camp.cost;
     $('#modalCard').innerHTML = `<h2 style="text-align:center">✈️ ${pv.camp.name}</h2>
       <p style="text-align:center;margin:4px 0">ひよう: <b>${pv.camp.cost}G</b> ・ きかん: <b>4しゅうかん</b><br>のびる能力: <b>${pv.gain.join('・')}</b></p>
       <div style="text-align:center;margin:6px 0;font-weight:900">${pv.nextSkill ? `🌟 いま行くと「${pv.nextSkill.name}」をおぼえられるよ！` : 'いまは条件をみたす新しい技がないよ（能力だけアップ）'}</div>
@@ -650,7 +650,7 @@ window.PFRanch = (() => {
           drawTrainAnim(cv, m.charId, trainAnim, now);
         } else {
           trainAnim = null;
-          let mood = m.injured ? 'hurt' : 'normal';
+          let mood = 'normal';
           if (tempMood && now < tempMoodUntil) mood = tempMood;
           FarmRenderer.renderToCanvas(cv, m.charId, mood, t / 1000);
         }

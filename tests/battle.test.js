@@ -60,7 +60,7 @@ function winRate(aTarget, bTarget, n, fatA) {
 {
   T.CUPS.forEach((c, i) => [0, 1, 2].forEach((r) => { const e = T.makeEnemy(i, r, seeded(i * 3 + r)); assert.ok(e.skills.length >= 2 && Object.values(e.stats).every((v) => v >= 1 && v <= 2000), `${c.rank} r${r}`); }));
   const G = F.newGame(); F.startRanch(G, 'poland', seeded(1)); const m = G.ranch;
-  assert.strictEqual(T.cupAvailable(m), false); m.week = 3; assert.strictEqual(T.cupAvailable(m), true); m.injured = 1; assert.strictEqual(T.cupAvailable(m), false); m.injured = 0;
+  assert.strictEqual(T.cupAvailable(m), false); m.week = 3; assert.strictEqual(T.cupAvailable(m), true); 
   assert.strictEqual(T.unlockedCups(G).length, 1);
   const money = G.money; const r = T.finishCup(G, 0, 3, seeded(1));
   assert.strictEqual(r.prize, 1000); assert.strictEqual(G.money - money >= 1000, true); assert.strictEqual(G.breederRank, 1); assert.ok(G.trophies.includes('G')); assert.strictEqual(m.week, 4);

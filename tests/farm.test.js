@@ -31,13 +31,11 @@ const always = (v) => () => v;
 {
   const G = F.newGame(); F.startRanch(G, 'poland', seeded(4)); G.ranch.fatigue = 0;
   assert.strictEqual(F.doTrain(G, 'run', always(0.05)).kind, 'great');
-  assert.strictEqual(F.doTrain(G, 'h_pow', always(0.01)).kind, 'injury', '重トレは低確率でケガ');
-  assert.ok(G.ranch.injured >= 1);
-  assert.strictEqual(F.doTrain(G, 'run', always(0.5)).ok, false, 'ケガ中はトレ不可');
-  assert.strictEqual(F.goCamp(G, 'europe', always(0.5)).ok, false, 'ケガ中は修行不可');
-  G.items.medicine = 1; assert.ok(F.useItem(G, 'medicine').ok); assert.strictEqual(G.ranch.injured, 0);
+  assert.strictEqual(F.doTrain(G, 'h_pow', always(0.01)).kind, 'fail', 'ケガ廃止のため重トレ低確率は失敗のみ');
+  assert.strictEqual(G.ranch.injured, 0, 'ケガしない');
+  G.items.food_pow = 1; assert.ok(F.useItem(G, 'food_pow', always(0.5)).ok);
   G.items.charm = 1; assert.strictEqual(F.useItem(G, 'charm').ok, false, 'アイテムは1週1回まで');
-  F.doRest(G, always(0.5)); G.ranch.fatigue = 40; G.ranch.charm = false;
+  F.doRest(G, always(0.5)); G.ranch.charm = false;
   assert.ok(F.useItem(G, 'charm').ok, '次の週なら使える'); assert.strictEqual(F.doTrain(G, 'run', always(0.99)).kind, 'great'); assert.strictEqual(G.ranch.charm, false);
 }
 // 5) 休養・エサ・ショップ
