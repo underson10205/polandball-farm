@@ -24,10 +24,8 @@ window.PFRanch = (() => {
       <div>💰 ${G.money}G  ${m.charm ? '🍀おまもり' : ''} ${m.invite ? '🗺️招待状あり' : ''}</div>`;
     const toastHtml = lastToast ? `<div class="rToast ${lastToast.kind || ''}">${lastToast.text}</div>` : '';
     $('#rStats').innerHTML = toastHtml + STAT_KEYS.map((k) => {
-      const d = lastGains[k];
-      const delta = d ? `<em class="delta ${d > 0 ? 'up' : 'dn'}">${d > 0 ? '+' + d : d}</em>` : '';
       const sg = ch.statGrowth[k];
-      return `<div class="stat"><span>${STAT_NAMES[k]} <i class="gr" style="background:${PFChars.STAT_GROWTH_COLOR[sg]}" title="${PFChars.STAT_GROWTH_DESC[sg]}">${sg}</i></span>${bar(m.stats[k], 3000)}<b>${m.stats[k]}</b>${delta}</div>`;
+      return `<div class="stat"><span>${STAT_NAMES[k]} <i class="gr" style="background:${PFChars.STAT_GROWTH_COLOR[sg]}" title="${PFChars.STAT_GROWTH_DESC[sg]}">${sg}</i></span>${bar(m.stats[k], 3000)}<b>${m.stats[k]}</b></div>`;
     }).join('') +
       `<div class="stat"><span>ガッツ回復</span>${bar(ch.gutsSpeed, 5.2, '#4da6ff')}<b style="width:auto">${ch.gutsSpeed.toFixed(1)}/秒(${ch.gutsSpeedLabel}・固定)</b></div>` +
       `<div class="skills">${F.getEquippedSkills(m).map((id) => { const s = PFSkills.BY_ID[id]; return `<span class="chip ${s.type}">${s.name}</span>`; }).join('')} <button id="skillSetBtn" class="miniBtn" type="button">🔧 技セット(${F.getEquippedSkills(m).length}/${m.skills.length})</button></div>`;
