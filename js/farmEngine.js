@@ -223,7 +223,7 @@
 
   function finalizeRetire(G) {
     const m = G.ranch; if (!m || !m.retiring) return null;
-    const rec = { uid: m.uid, charId: m.charId, name: m.name, stats: { ...m.stats }, skills: m.skills.slice(), weeks: m.week, merged: false };
+    const rec = { uid: m.uid, charId: m.charId, name: m.name, stats: { ...m.stats }, skills: m.skills.slice(), weeks: m.week, merged: false, isLegend: !!m.isLegend };
     G.retired.push(rec); G.hall.push({ ...rec, stats: { ...rec.stats }, skills: getEquippedSkills(m).slice() });
     G.ranch = null; return rec;
   }

@@ -12,7 +12,7 @@ window.PFBattleUI = (() => {
     $('#battleTitle').textContent = st.title || 'バトル';
     $('#autoToggle').checked = false; $('#autoLabel').hidden = !!st.net; $('#battleOver').hidden = true;
     PFGo('battle');
-    PFAudio.playBgm((st.net || /決勝|S級|A級/.test(st.title || '')) ? 'battle_boss' : 'battle');
+    PFAudio.playBgm((st.net || /決勝|S級|A級|四天王|レジェンド/.test(st.title || '')) ? 'battle_boss' : 'battle');
     buildCommands(true); cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(loop);
   }
   function start(opts) {

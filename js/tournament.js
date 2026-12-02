@@ -7,10 +7,14 @@
   const { CHARACTERS, RANKS, PROFILES, STAT_KEYS } = Chars;
 
   // 各ランク大会の敵ステータス目安 (1ステータスあたり) と賞金
-  const CUPS = RANKS.map((rank, i) => ({
-    rank, name: `${rank}級カップ`, target: [100, 160, 240, 330, 430, 540, 660, 800][i],
-    prize: [1000, 2000, 4000, 7000, 12000, 20000, 35000, 60000][i], ai: i < 3 ? 1 : i < 6 ? 2 : 3,
-  }));
+  const CUPS = [
+    ...RANKS.map((rank, i) => ({
+      rank, name: `${rank}級カップ`, target: [100, 160, 240, 330, 430, 540, 660, 800][i],
+      prize: [1000, 2000, 4000, 7000, 12000, 20000, 35000, 60000][i], ai: i < 3 ? 1 : i < 6 ? 2 : 3, rounds: 3,
+    })),
+    { rank: 'FOUR', name: '👑 四天王大会', target: 1150, prize: 100000, ai: 3, rounds: 3 },
+    { rank: 'LEGEND', name: '🌟 レジェンドカップ', target: 1600, prize: 200000, ai: 3, rounds: 1, isLegend: true },
+  ];
   const ROUND_FACTOR = [0.85, 1.0, 1.15];
   const ROUND_NAMES = ['1回戦', '準決勝', '決勝'];
   const ri = (rng, a, b) => a + Math.floor(rng() * (b - a + 1));
@@ -30,10 +34,20 @@
     const list = [...uniq, ...pick('pow'), ...pick('int')].map((s) => s.id);
     return [...new Set(list)].slice(0, 6);
   }
-  function makeEnemy(rankIdx, round, rng) {
-    const cup = CUPS[rankIdx]; const pool = CHARACTERS.filter((c) => c.rankIndex === rankIdx);
+  function makeEnemy(rankIdx, round, rng, year = 1) {
+    const cup = CUPS[rankIdx];
+    if (cup.isLegend) {
+      // 奇数年はモストボール、偶数年はポリトカボールとタイマン！(MF2リスペクト)
+      const bossId = (year % 2 === 1) ? 'legend_most' : 'legend_poritoka';
+      const b = Chars.BY_ID[bossId];
+      const skills = Skills.SKILLS.filter((s) => s.owner === bossId).map((s) => s.id);
+      return { name: b.name, charId: b.id, stats: { ...b.base }, skills: [...skills, 'tackle', 'spark'], fatigue: 0, ai: 3 };
+    }
+    const pool = cup.rank === 'FOUR'
+      ? CHARACTERS.filter((c) => c.rankIndex >= 6) // 四天王: A・Sランクの強豪たち
+      : CHARACTERS.filter((c) => c.rankIndex === rankIdx);
     const ch = pool[ri(rng, 0, pool.length - 1)];
-    const stats = enemyStats(ch.id, cup.target, ROUND_FACTOR[round]);
+    const stats = enemyStats(ch.id, cup.target, ROUND_FACTOR[round] || 1.0);
     return { name: ch.name, charId: ch.id, stats, skills: enemySkills(stats, ch.id), fatigue: 0, ai: cup.ai };
   }
 
@@ -44,15 +58,28 @@
   // 大会終了処理: roundsWon 0〜3。賞金・ブリーダーランク・1週経過・疲労
   function finishCup(G, rankIdx, roundsWon, rng) {
     const cup = CUPS[rankIdx], m = G.ranch; const msgs = [];
-    const prize = roundsWon >= 3 ? cup.prize : Math.round(cup.prize * 0.1 * roundsWon);
+    const needWins = cup.rounds || 3;
+    const isChamp = roundsWon >= needWins;
+    const prize = isChamp ? cup.prize : Math.round(cup.prize * 0.1 * roundsWon);
     G.money += prize;
-    msgs.push(roundsWon >= 3 ? `🏆 ${cup.name}ゆうしょう！ しょうきん${prize}G` : `${cup.name} ${roundsWon}しょう。しょうきん${prize}G`);
+    msgs.push(isChamp ? `🏆 ${cup.name}ゆうしょう！ しょうきん${prize}G` : `${cup.name} ${roundsWon}しょう。しょうきん${prize}G`);
     G.trophies = G.trophies || [];
-    if (roundsWon >= 3) {
+    if (isChamp) {
       if (!G.trophies.includes(cup.rank)) G.trophies.push(cup.rank);
-      if (m) { m.wonCups = m.wonCups || []; if (!m.wonCups.includes(cup.rank)) m.wonCups.push(cup.rank); }
+      if (m) {
+        m.wonCups = m.wonCups || [];
+        if (!m.wonCups.includes(cup.rank)) m.wonCups.push(cup.rank);
+        if (cup.isLegend) {
+          m.isLegend = true;
+          msgs.push(`👑✨ ${m.name}は レジェンドカップを制覇し【真の殿堂入り】をはたした！！`);
+        }
+      }
       const curLv = (m && m.cupRank) || 0;
-      if (m && rankIdx === curLv && rankIdx < CUPS.length - 1) { m.cupRank = rankIdx + 1; G.breederRank = Math.max(G.breederRank || 0, m.cupRank); msgs.push(`🎖️ ランクアップ！ ${CUPS[rankIdx + 1].name}にでられるようになった！`); }
+      if (m && rankIdx === curLv && rankIdx < CUPS.length - 1) {
+        m.cupRank = rankIdx + 1;
+        G.breederRank = Math.max(G.breederRank || 0, m.cupRank);
+        msgs.push(`🎖️ ランクアップ！ ${CUPS[rankIdx + 1].name}にでられるようになった！`);
+      }
     }
     if (m) { m.fatigue = 0; msgs.push(...Farm.advanceWeeks(G, 1, rng)); }
     return { prize, msgs };

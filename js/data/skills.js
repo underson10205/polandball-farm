@@ -119,7 +119,17 @@
     });
   });
 
-  const SKILLS = [...COMMON_SKILLS, ...UNIQUE_SKILLS];
+
+  // レジェンドボス専用技（モストボール / ポリトカボール）
+  const BOSS_SKILLS = [
+    S('b_most_roar', '🦁 黄金の咆哮', 'pow', 'mid', 24, 62, 86, {}, { owner: 'legend_most', fx: '🦁', crit: 15 }),
+    S('b_most_smash', '👑 レジェンドスマッシュ', 'pow', 'close', 38, 105, 72, {}, { owner: 'legend_most', fx: '👑', knockback: true, crit: 20 }),
+    S('b_most_meteor', '☄️ 王者のメテオ', 'pow', 'far', 58, 155, 62, {}, { owner: 'legend_most', fx: '☄️', knockback: true, crit: 22 }),
+    S('b_pori_feather', '🪶 疾風フェザー', 'int', 'near', 18, 55, 92, {}, { owner: 'legend_poritoka', fx: '🪶', crit: 18 }),
+    S('b_pori_thunder', '⚡ 蒼天サンダー', 'int', 'mid', 32, 92, 80, {}, { owner: 'legend_poritoka', fx: '⚡', crit: 35 }),
+    S('b_pori_nova', '🌟 スターライトノヴァ', 'int', 'far', 58, 155, 66, {}, { owner: 'legend_poritoka', fx: '🌟', gutsDown: 22, crit: 20 }),
+  ];
+  const SKILLS = [...COMMON_SKILLS, ...UNIQUE_SKILLS, ...BOSS_SKILLS];
 
   // 修行先: 行くとステータス条件を満たす技を覚える (そのキャラの固有必殺技も対象)
   const TRAINING_CAMPS = [

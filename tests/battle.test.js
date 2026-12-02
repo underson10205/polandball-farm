@@ -66,7 +66,12 @@ function winRate(aTarget, bTarget, n, fatA) {
   assert.strictEqual(r.prize, 1000); assert.strictEqual(G.money - money >= 1000, true); assert.strictEqual(G.breederRank, 1); assert.ok(G.trophies.includes('G')); assert.strictEqual(m.week, 4);
   const r2 = T.finishCup(G, 0, 1, seeded(1)); assert.strictEqual(r2.prize, 100); assert.strictEqual(G.breederRank, 1, '負けても/再優勝でも上がりすぎない');
   T.finishCup(G, 1, 3, seeded(1)); assert.strictEqual(G.breederRank, 2);
-  m.cupRank = 7; G.breederRank = 7; T.finishCup(G, 7, 3, seeded(1)); assert.strictEqual(m.cupRank, 7, 'S級で頭打ち');
+  m.cupRank = 7; T.finishCup(G, 7, 3, seeded(1)); assert.strictEqual(m.cupRank, 8, 'S級優勝で四天王大会解放');
+  T.finishCup(G, 8, 3, seeded(1)); assert.strictEqual(m.cupRank, 9, '四天王大会優勝でレジェンドカップ解放');
+  assert.strictEqual(T.makeEnemy(9, 0, seeded(1), 1).charId, 'legend_most', '奇数年はモストボール');
+  assert.strictEqual(T.makeEnemy(9, 0, seeded(1), 2).charId, 'legend_poritoka', '偶数年はポリトカボール');
+  T.finishCup(G, 9, 1, seeded(1)); assert.strictEqual(m.isLegend, true, 'レジェンドカップ優勝で真の殿堂入り');
+  assert.strictEqual(m.cupRank, 9, 'レジェンドで頭打ち');
   // 新しいボールを育て始めると、またG級優勝から解放が必要
   G.ranch = null; F.startRanch(G, 'japan', seeded(2)); assert.strictEqual(T.unlockedCups(G).length, 1, '新個体はG級のみ出場可'); assert.strictEqual(T.canEnterCup(G, 1), false, 'G級優勝前はF級不可');
 }

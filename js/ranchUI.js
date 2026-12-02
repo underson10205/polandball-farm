@@ -18,7 +18,7 @@ window.PFRanch = (() => {
     if (!G.ranch) return renderPick();
     const m = G.ranch, ch = BY_ID[m.charId], cal = F.calendar(m.week), st = F.stageOf(m);
     if ($('#screen-ranch').classList.contains('show') && $('#modal').hidden) PFAudio.playBgm(PFAudio.ranchTrackForMonth(cal.month));
-    $('#rInfo').innerHTML = `<div class="rname">${m.name} <span class="rk" style="background:${RANK_COLORS[ch.rank]}">${ch.rank}</span> <button id="parkBtn" class="miniBtn" type="button">🏠 あずけて交代</button> <button id="retireNowBtn" class="miniBtn" type="button" style="background:#ffd6e0">🎓 いま引退</button></div>
+    $('#rInfo').innerHTML = `<div class="rname">${m.isLegend ? '👑 ' : ''}${m.name} <span class="rk" style="background:${RANK_COLORS[ch.rank]}">${ch.rank}</span> <button id="parkBtn" class="miniBtn" type="button">🏠 あずけて交代</button> <button id="retireNowBtn" class="miniBtn" type="button" style="background:#ffd6e0">🎓 いま引退</button></div>
       <div>${cal.year}ねん${cal.month}がつ${cal.weekInMonth}しゅうめ ・ ${st.name}（${ch.growthTypeName}）</div>
       <div class="stat"><span>じゅみょう</span>${bar(m.week, m.lifespan, '#7bd88f')}<b>${m.week}/${m.lifespan}</b></div>
       <div>💰 ${G.money}G  ${m.charm ? '🍀おまもり' : ''} ${m.invite ? '🗺️招待状あり' : ''}</div>`;
@@ -93,11 +93,11 @@ window.PFRanch = (() => {
   // ---- 引退ルームと併合 ----
   let selMerge = [];
   function miniCard(rec, cls, attrs) {
-    const d = document.createElement('div'); d.className = 'tile ' + (cls || ''); d.dataset.uid = rec.uid;
+    const d = document.createElement('div'); d.className = 'tile ' + (cls || '') + (rec.isLegend ? ' legendCard' : ''); d.dataset.uid = rec.uid;
     const ch = BY_ID[rec.charId];
     d.innerHTML = `<span class="badge" style="background:${RANK_COLORS[ch.rank]}">${ch.rank}</span>`;
     const cv = document.createElement('canvas'); cv.width = cv.height = 100; FarmRenderer.renderToCanvas(cv, rec.charId, 'normal', 0.3); d.appendChild(cv);
-    d.insertAdjacentHTML('beforeend', `<div class="nm">${rec.name}</div><small>力${rec.stats.pow} 賢${rec.stats.int} 命${rec.stats.ski}<br>回${rec.stats.spd} 丈${rec.stats.def} 体${rec.stats.lif}</small>`);
+    d.insertAdjacentHTML('beforeend', `<div class="nm">${rec.isLegend ? '👑 ' : ''}${rec.name}</div><small>力${rec.stats.pow} 賢${rec.stats.int} 命${rec.stats.ski}<br>回${rec.stats.spd} 丈${rec.stats.def} 体${rec.stats.lif}</small>`);
     return d;
   }
   function renderRetired() {
@@ -476,7 +476,7 @@ window.PFRanch = (() => {
 
   // ① 大会優勝のおめでたい表彰式セレモニー（紙吹雪・花火・後光・ジャンプ・ファンファーレ）
   function showCupVictory(cup, charId, ballName, res) {
-    const rankUpMsg = res.msgs.find((x) => x.startsWith('🎖️')) || '';
+    const rankUpMsg = res.msgs.find((x) => x.startsWith('👑✨') || x.startsWith('🎖️')) || '';
     $('#modalCard').innerHTML = `<h2 style="text-align:center;color:#d96b00;margin:2px 0 6px">🏆 祝！ ${cup.name} ゆうしょう！！ 🏆</h2>
       <canvas id="vicCv" width="380" height="230" style="width:100%;border:3px solid var(--ink);border-radius:12px;display:block"></canvas>
       <div style="text-align:center;font-weight:900;font-size:16px;margin-top:6px">${ballName}、おめでとう！！</div>
@@ -547,19 +547,22 @@ window.PFRanch = (() => {
 
   // 大会: 3回戦勝ち抜き。負けたら終了。終わったら1週間経過
   function cupFlow(rankIdx) {
-    const m = G.ranch, cup = PFTournament.CUPS[rankIdx]; let round = 0, won = 0;
+    const m = G.ranch, cup = PFTournament.CUPS[rankIdx], totalRounds = cup.rounds || 3;
+    const cal = F.calendar(m.week);
+    let round = 0, won = 0;
     const next = () => {
-      const enemy = PFTournament.makeEnemy(rankIdx, round, rng);
+      const enemy = PFTournament.makeEnemy(rankIdx, round, rng, cal.year);
+      const rLabel = totalRounds === 1 ? '伝説のタイマン' : PFTournament.ROUND_NAMES[round];
       PFBattleUI.previewAndStart({
-        title: `${cup.name} ${PFTournament.ROUND_NAMES[round]} vs ${enemy.name}`,
-        player: { charId: m.charId, name: m.name, stats: m.stats, skills: F.getEquippedSkills(m), fatigue: m.fatigue }, enemy,
+        title: `${cup.name} ${rLabel} vs ${enemy.name}`,
+        player: { charId: m.charId, name: m.name, stats: m.stats, skills: F.getEquippedSkills(m), fatigue: 0 }, enemy,
         onEnd: (win) => {
           if (win) { won++; round++; }
-          if (win && round < 3) { log([`${PFTournament.ROUND_NAMES[round - 1]}とっぱ！`]); return next(); }
+          if (win && round < totalRounds) { log([`${PFTournament.ROUND_NAMES[round - 1]}とっぱ！`]); return next(); }
           const charId = m.charId, ballName = m.name;
           const res = PFTournament.finishCup(G, rankIdx, won, rng); log(res.msgs); save();
           PFGo('ranch');
-          if (won >= 3) { render(); showCupVictory(cup, charId, ballName, res); }
+          if (won >= totalRounds) { render(); showCupVictory(cup, charId, ballName, res); }
           else { checkRetire(); render(); }
         },
       });
@@ -736,7 +739,7 @@ window.PFRanch = (() => {
         return;
       }
       if (b.dataset.t) { const r = F.doTrain(G, b.dataset.t, rng); if (r.ok) trainAnim = { id: b.dataset.t, kind: r.kind, start: performance.now(), dur: 1450, label: r.msgs[0] }; afterAction(r, r.kind); }
-      else if (b.dataset.cup) { if (confirm('大会に出る？ (3かいせんかちぬき・おわると1しゅうたつ)')) cupFlow(+b.dataset.cup); }
+      else if (b.dataset.cup) { cupFlow(+b.dataset.cup); }
       else if (b.dataset.act === 'rest') { const r = F.doRest(G, rng); if (r.ok) trainAnim = { id: 'rest', kind: 'normal', start: performance.now(), dur: 1000, label: 'ゆっくりやすんだよ 💤' }; afterAction(r); }
       else if (b.dataset.act === 'explore') exploreFlow();
       else if (b.dataset.feed) afterAction(F.doFeed(G, b.dataset.feed, rng));

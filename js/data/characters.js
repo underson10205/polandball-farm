@@ -162,7 +162,33 @@
   const BY_ID = {};
   CHARACTERS.forEach((c) => { BY_ID[c.id] = c; });
 
-  const api = { RANKS, RANK_COLORS, GROWTH_TYPES, STAT_GROWTH_GRADES, STAT_GROWTH_MULT, STAT_GROWTH_COLOR, STAT_GROWTH_DESC, STAT_KEYS, STAT_NAMES, PROFILES, PROFILE_NAMES, CHARACTERS, BY_ID, RANK_BASE, RANK_LIFESPAN };
+
+  // レジェンドカップ専用の伝説の王者2体（図鑑48体とは別枠）
+  const LEGEND_BOSSES = [
+    {
+      id: 'legend_most', name: '伝説のモストボール', rank: 'S', profile: 'pow',
+      flag: { t: 'h', c: ['#ffb703', '#d62828', '#ffb703'], em: '🦁', acc: '👑' },
+      desc: 'レジェンドカップの伝説の王者。圧倒的なちからとタフさを誇る！',
+      profileName: '伝説のちから型', rankIndex: 7,
+      base: { lif: 2200, pow: 1750, int: 1100, ski: 1500, spd: 1200, def: 1650 },
+      growth: 'A', statGrowth: { lif: 'A', pow: 'A', int: 'B', ski: 'A', spd: 'B', def: 'A' },
+      lifespan: 160, gutsSpeed: 4.5, gutsSpeedLabel: 'とてもはやい', gutsRate: 'fast',
+      growthType: 'late', growthTypeName: '晩成', selectable: false, isBoss: true,
+    },
+    {
+      id: 'legend_poritoka', name: '伝説のポリトカボール', rank: 'S', profile: 'ai',
+      flag: { t: 'h', c: ['#caf0f8', '#0077b6', '#90e0ef'], em: '🦅', acc: '⚡' },
+      desc: 'レジェンドカップの伝説の神鳥。華麗な回避と超かしこさ技で圧倒する！',
+      profileName: '伝説のかしこ・回避型', rankIndex: 7,
+      base: { lif: 1900, pow: 1150, int: 1800, ski: 1650, spd: 1750, def: 1300 },
+      growth: 'A', statGrowth: { lif: 'A', pow: 'B', int: 'A', ski: 'A', spd: 'A', def: 'B' },
+      lifespan: 160, gutsSpeed: 5.2, gutsSpeedLabel: 'とてもはやい', gutsRate: 'fast',
+      growthType: 'late', growthTypeName: '晩成', selectable: false, isBoss: true,
+    },
+  ];
+  LEGEND_BOSSES.forEach((b) => { BY_ID[b.id] = b; });
+
+  const api = { LEGEND_BOSSES, RANKS, RANK_COLORS, GROWTH_TYPES, STAT_GROWTH_GRADES, STAT_GROWTH_MULT, STAT_GROWTH_COLOR, STAT_GROWTH_DESC, STAT_KEYS, STAT_NAMES, PROFILES, PROFILE_NAMES, CHARACTERS, BY_ID, RANK_BASE, RANK_LIFESPAN };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.PFChars = api;
 })(typeof window !== 'undefined' ? window : globalThis);

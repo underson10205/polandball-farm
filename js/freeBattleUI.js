@@ -37,6 +37,12 @@ window.PFFreeBattle = (() => {
 
   // 大会に出てくるCPUキャラ一覧（各キャラのランクに対応する大会の強さ・技）
   function cupFighters() {
+    if (cupRank === 'LEGEND') {
+      return PFChars.LEGEND_BOSSES.map((b) => ({
+        uid: 'cup-' + b.id, charId: b.id, name: b.name,
+        stats: { ...b.base }, skills: [...PFSkills.SKILLS.filter((s) => s.owner === b.id).map((s) => s.id), 'tackle', 'spark'], cupAi: 3,
+      }));
+    }
     return CHARACTERS
       .filter((c) => cupRank === 'ALL' || c.rank === cupRank)
       .map((c) => {
@@ -80,9 +86,9 @@ window.PFFreeBattle = (() => {
     rf.hidden = tab !== 'cup';
     if (tab === 'cup') {
       rf.innerHTML = '';
-      ['ALL', ...RANKS].forEach((r) => {
+      ['ALL', ...RANKS, 'LEGEND'].forEach((r) => {
         const b = document.createElement('button');
-        b.textContent = r === 'ALL' ? 'ぜんぶ' : r + '級';
+        b.textContent = r === 'ALL' ? 'ぜんぶ' : r === 'LEGEND' ? '🌟伝説' : r + '級';
         if (r === cupRank) b.className = 'on';
         b.onclick = () => { cupRank = r; render(); };
         rf.appendChild(b);
