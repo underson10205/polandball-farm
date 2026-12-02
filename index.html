@@ -14,6 +14,7 @@
     <button data-screen="ranch">ぼくじょう</button>
     <button data-screen="dex" class="on">ずかん</button>
     <button data-screen="merge">がっぺい</button>
+    <button data-screen="freebattle">たいせん</button>
     <button data-screen="versus">つうしん</button>
     <span id="bgmNow" class="bgmNow"></span><button id="bgmBtn" type="button">🔊 おとON</button>
   </nav>
@@ -27,6 +28,7 @@
       <button class="big" data-go="ranch">ぼくじょうへ</button>
       <button class="big" data-go="dex">ずかん・レシピをみる</button>
       <button class="big" data-go="merge">がっぺいシミュレーター</button>
+      <button class="big" data-go="freebattle">⚔️ じキャラ同士でたいせん</button>
       <button class="big" data-go="versus">つうしんたいせん</button>
     </div>
   </section>
@@ -83,6 +85,24 @@
     <div id="battleOver" class="over" hidden><div class="card"><h2 id="battleOverText"></h2><p id="battleOverSub"></p><button id="battleOverBtn" class="close">つぎへ</button></div></div>
   </section>
 
+  <section id="screen-freebattle" class="screen">
+    <p class="lead">じぶんでそだてたボール同士を戦わせよう！（1Pと2Pをえらんでね）</p>
+    <div class="vsVs">
+      <div id="fbSlotA" class="tile"></div>
+      <div style="text-align:center"><b>VS</b><br><button id="fbSwap" class="miniBtn" type="button">⇄ いれかえ</button></div>
+      <div id="fbSlotB" class="tile"></div>
+    </div>
+    <div class="fbOpts">
+      <label>CPUのつよさ：
+        <select id="fbAiLv"><option value="1">よわい</option><option value="2" selected>ふつう</option><option value="3">つよい</option></select>
+      </label>
+      <label><input type="checkbox" id="fbWatch"> かんせんモード（AIどうしでバトル！）</label>
+    </div>
+    <div style="text-align:center;margin:8px 0"><button id="fbStart" class="big" disabled>⚔️ たたかう！</button></div>
+    <h3>ボールをえらぶ（育成中 ＋ 殿堂入り）</h3>
+    <div id="fbPick" class="grid small"></div>
+  </section>
+
   <section id="screen-versus" class="screen">
     <p class="lead">ともだちと つうしんたいせん！（同じWi-Fiやネットにつながっているときに使えるよ）</p>
     <h3>1. つかうボールをえらぼう <small>(殿堂入りボックスから)</small></h3>
@@ -133,6 +153,7 @@
 <script src="js/ranchUI.js"></script>
 <script src="js/network.js"></script>
 <script src="js/versusUI.js"></script>
+<script src="js/freeBattleUI.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

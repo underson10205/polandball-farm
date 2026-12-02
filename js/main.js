@@ -71,6 +71,7 @@
     if (name === 'ranch') PFRanch.render();
     if (name === 'dex') renderDex();
     if (name === 'versus' && !PFNet.isConnected()) PFVersus.renderPick();
+    if (name === 'freebattle') PFFreeBattle.render();
     if (name !== 'battle') {
       if (name === 'title') PFAudio.playBgm('title');
       else if (name === 'ranch') {
@@ -110,6 +111,6 @@
   const hero = $('#heroCanvas');
   (function loop(t) { FarmRenderer.renderToCanvas(hero, 'poland', 'normal', t / 1000); requestAnimationFrame(loop); })(0);
 
-  PFBattleUI.init(); PFRanch.init(); PFVersus.init(); renderDex(); renderMergePick(); updateMerge(); go(/^#join=/.test(location.hash) ? 'versus' : (location.hash.slice(1) || 'title'));
+  PFBattleUI.init(); PFRanch.init(); PFVersus.init(); PFFreeBattle.init(); renderDex(); renderMergePick(); updateMerge(); go(/^#join=/.test(location.hash) ? 'versus' : (location.hash.slice(1) || 'title'));
   window.__pf = { go, showDetail }; // デバッグ用
 })();
