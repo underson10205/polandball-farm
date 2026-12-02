@@ -316,6 +316,7 @@
     selectable: rank === 'G', // Gランクは最初から自由に選べる
   }));
 
+  CHARACTERS.sort((a, b) => a.rankIndex - b.rankIndex);
   const BY_ID = {};
   CHARACTERS.forEach((c) => { BY_ID[c.id] = c; });
 
