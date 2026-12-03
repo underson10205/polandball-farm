@@ -813,6 +813,40 @@ window.PFRanch = (() => {
     })(0);
   }
 
+  // 図鑑・合体ツリーから直接合体（育成中がいれば自動であずけて合体する）
+  function mergeDirect(uidA, uidB) {
+    const p = PFMerge.preview(G, uidA, uidB);
+    if (!p.ok) { alert(p.reason); return; }
+    const parkNote = G.ranch ? `<p style="color:#d96b00;font-weight:900">※いま育成中の「${G.ranch.name}」は自動であずけられるよ！</p>` : '';
+    $('#modalCard').innerHTML = `<h2 style="text-align:center">✨ 直接がっぺい！</h2>
+      <p style="text-align:center"><b>${p.a.name} ＋ ${p.b.name} ＝ ${p.result.name} (${p.result.rank}ランク)</b><br>
+      ひきつぎ(合計の10〜25%): ${STAT_KEYS.map((k) => STAT_NAMES[k] + '+' + p.bonusMin[k] + '〜' + p.bonusMax[k]).join(' ')}</p>
+      ${parkNote}
+      <div style="display:flex;gap:8px"><button id="dmYes" class="big" style="flex:1">がっぺいする！</button><button id="dmNo" class="close" style="margin:0">やめる</button></div>`;
+    $('#modal').hidden = false;
+    $('#dmNo').onclick = () => { $('#modal').hidden = true; };
+    $('#dmYes').onclick = () => {
+      if (G.ranch) F.parkRanch(G);
+      selMerge = [uidA, uidB];
+      const res = PFMerge.doMerge(G, uidA, uidB, rng);
+      if (!res.ok) { $('#modal').hidden = true; log(res.msgs); render(); return; }
+      selMerge = []; save(); log(res.msgs);
+      const pr = res.preview, card = $('#modalCard');
+      card.innerHTML = '<canvas id="mergeCv" width="360" height="220" style="width:100%"></canvas><h2 id="mergeTxt" style="text-align:center"></h2><div id="mergeSub" style="text-align:center"></div><button class="close" id="mergeOk" hidden>OK</button>';
+      const cv = $('#mergeCv'), ctx = cv.getContext('2d'); const t0 = performance.now();
+      (function anim(now) {
+        const t = (now - t0) / 1000; ctx.clearRect(0, 0, 360, 220);
+        const g = ctx.createLinearGradient(0, 0, 0, 220); g.addColorStop(0, '#fff3b0'); g.addColorStop(1, '#ffd0f0'); ctx.fillStyle = g; ctx.fillRect(0, 0, 360, 220);
+        if (t < 1.3) { const k = Math.min(1, t / 1.1), e = k * k; FarmRenderer.drawBall(ctx, 60 + 120 * e, 130, 42, pr.a.charId, { time: t, moving: true }); FarmRenderer.drawBall(ctx, 300 - 120 * e, 130, 42, pr.b.charId, { time: t, moving: true }); }
+        else if (t < 1.7) { ctx.fillStyle = `rgba(255,255,255,${Math.min(1, (t - 1.3) / 0.2)})`; ctx.fillRect(0, 0, 360, 220); }
+        else { const k = Math.min(1, (t - 1.7) / 0.5), sc = 0.4 + 0.6 * (1 - Math.pow(1 - k, 3)); ctx.save(); ctx.translate(180, 130); ctx.scale(sc, sc); FarmRenderer.drawBall(ctx, 0, 0, 56, pr.resultId, { mood: 'happy', time: t }); ctx.restore();
+          if (t > 2.3 && $('#mergeOk').hidden) { $('#mergeTxt').textContent = `${pr.result.name}が うまれた！`; $('#mergeSub').innerHTML = `${pr.result.rank}ランク ・ ${pr.result.profileName}<br>✨ ステータス合計の <b>${res.ratePct}%</b> をひきついだ！<br>${pr.result.desc}`; $('#mergeOk').hidden = false; PFAudio.play('win'); } }
+        if ($('#modal').hidden) return; requestAnimationFrame(anim);
+      })(t0);
+      $('#mergeOk').onclick = () => { $('#modal').hidden = true; PFGo('ranch'); render(); };
+    };
+  }
+
   function init() { bind(); render(); renderLog(); }
-  return { init, render, getState: () => G };
+  return { init, render, mergeDirect, getState: () => G };
 })();

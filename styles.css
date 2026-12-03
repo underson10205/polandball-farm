@@ -235,3 +235,6 @@ input, textarea { -webkit-user-select:text; user-select:text; font-size:16px; }
   button.big { font-size:15px; padding:11px 8px; }
   .vsVs .tile { width:104px; }
 }
+
+.treeMergeBtn { font:inherit; font-size:11px; font-weight:900; background:#ffe066; border:2px solid var(--ink); border-radius:8px; padding:1px 7px; cursor:pointer; box-shadow:0 2px 0 var(--ink); }
+.haveTag { display:inline-block; font-size:10px; font-weight:900; background:#d8f8e1; color:#0f7a34; border-radius:6px; padding:0 4px; }

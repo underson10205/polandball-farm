@@ -18,16 +18,28 @@
     d.onclick = () => onClick(c); return d;
   }
   const tag = (id) => { const c = BY_ID[id]; return `<button type="button" class="dexLink" data-jump="${id}"><span class="tag" style="background:${RANK_COLORS[c.rank]}">${c.rank}</span> ${c.name}</button>`; };
-  const recipeHtml = (r) => `<div class="recipe">${tag(r.a)} ＋ ${tag(r.b)} ＝ ${tag(r.result)}</div>`;
+  const recipeHtml = (r) => { const pair = findRetiredPair(r.a, r.b); const mb = pair ? ` <button type="button" class="treeMergeBtn" data-ma="${pair[0]}" data-mb="${pair[1]}">✨がっぺい！</button>` : ''; return `<div class="recipe">${tag(r.a)} ＋ ${tag(r.b)} ＝ ${tag(r.result)}${mb}</div>`; };
 
   let detailHistory = [];
+  // 引退ルームから指定ペア(idA, idB)の最も強い個体UIDペアを探す
+  function findRetiredPair(idA, idB) {
+    const ret = (PFRanch.getState().retired || []).slice().sort((x, y) => (y.stats.pow + y.stats.int + y.stats.lif) - (x.stats.pow + x.stats.int + x.stats.lif));
+    const a = ret.find((r) => r.charId === idA);
+    if (!a) return null;
+    const b = ret.find((r) => r.charId === idB && r.uid !== a.uid);
+    return b ? [a.uid, b.uid] : null;
+  }
+  function hasRetired(cid) { return (PFRanch.getState().retired || []).some((r) => r.charId === cid); }
+
   function renderTreeHtml(node, depth = 0) {
-    const c = BY_ID[node.id];
     const indent = depth * 12;
+    const ownedMark = hasRetired(node.id) ? '<span class="haveTag">✅所持</span>' : '';
     if (!node.left || !node.right) {
-      return `<div class="treeNode g" style="margin-left:${indent}px">🌱 ${tag(node.id)} <small>(Gランク)</small></div>`;
+      return `<div class="treeNode g" style="margin-left:${indent}px">🌱 ${tag(node.id)} ${ownedMark}</div>`;
     }
-    return `<div class="treeNode" style="margin-left:${indent}px">${depth === 0 ? '★ ' : '↳ '}${tag(node.id)} <small>＝ ${BY_ID[node.left.id].name} ＋ ${BY_ID[node.right.id].name}</small></div>` +
+    const pair = findRetiredPair(node.left.id, node.right.id);
+    const mergeBtn = pair ? `<button type="button" class="treeMergeBtn" data-ma="${pair[0]}" data-mb="${pair[1]}">✨がっぺい！</button>` : '';
+    return `<div class="treeNode" style="margin-left:${indent}px">${depth === 0 ? '★ ' : '↳ '}${tag(node.id)} ${ownedMark} ${mergeBtn} <small>＝ ${BY_ID[node.left.id].name} ＋ ${BY_ID[node.right.id].name}</small></div>` +
       renderTreeHtml(node.left, depth + 1) + renderTreeHtml(node.right, depth + 1);
   }
 
@@ -64,6 +76,7 @@
     $('#modalCard .close').onclick = () => { $('#modal').hidden = true; detailHistory = []; };
     const bk = $('#dexBackBtn');
     if (bk) bk.onclick = () => { const prevId = detailHistory.pop(); if (prevId && BY_ID[prevId]) showDetail(BY_ID[prevId], true); };
+    $('#modalCard').querySelectorAll('[data-ma]').forEach((btn) => { btn.onclick = () => PFRanch.mergeDirect(btn.dataset.ma, btn.dataset.mb); });
     $('#modalCard').querySelectorAll('[data-jump]').forEach((btn) => {
       btn.onclick = () => {
         const target = BY_ID[btn.dataset.jump];
