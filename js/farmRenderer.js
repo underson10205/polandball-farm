@@ -52,12 +52,26 @@ window.FarmRenderer = (() => {
 
   function drawEyes(ctx, r, mood) {
     const sp = r * 0.33, ey = -r * 0.1, rx = r * 0.19, ry = r * 0.24;
-    ctx.lineWidth = Math.max(1.6, r * 0.08); ctx.strokeStyle = INK;
+    ctx.lineWidth = Math.max(1.8, r * 0.085); ctx.strokeStyle = INK;
     [-1, 1].forEach((s) => {
       const x = s * sp;
+      if (mood === 'dead') {
+        const sz = rx * 0.85;
+        ctx.beginPath(); ctx.moveTo(x - sz, ey - sz); ctx.lineTo(x + sz, ey + sz);
+        ctx.moveTo(x + sz, ey - sz); ctx.lineTo(x - sz, ey + sz); ctx.stroke();
+        return;
+      }
+      if (mood === 'hurt') {
+        const sz = rx * 0.9;
+        ctx.beginPath();
+        if (s < 0) { ctx.moveTo(x - sz, ey - sz * 0.8); ctx.lineTo(x + sz * 0.7, ey); ctx.lineTo(x - sz, ey + sz * 0.8); }
+        else { ctx.moveTo(x + sz, ey - sz * 0.8); ctx.lineTo(x - sz * 0.7, ey); ctx.lineTo(x + sz, ey + sz * 0.8); }
+        ctx.stroke();
+        return;
+      }
       if (mood === 'happy') { ctx.beginPath(); ctx.arc(x, ey + ry * 0.3, rx, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); return; }
+      // 本家ポーランドボール準拠：白目のみ（黒目は描かない！）
       ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(x, ey, rx, ry, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(x, ey + ry * 0.1, rx * 0.45, 0, Math.PI * 2); ctx.fill();
     });
   }
 
